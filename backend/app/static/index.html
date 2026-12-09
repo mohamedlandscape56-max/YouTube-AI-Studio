@@ -377,6 +377,9 @@ document.getElementById("competitorVideosButton").addEventListener("click", asyn
      })});
      if(!response.ok){let detail="تعذر إنشاء الصوت";try{detail=(await response.json()).detail||detail}catch{}throw new Error(detail);}
      const blob=await response.blob(),url=URL.createObjectURL(blob);
+     const voiceFile=new File([blob],"narration.mp3",{type:"audio/mpeg"});
+     const transfer=new DataTransfer();transfer.items.add(voiceFile);
+     document.getElementById("renderNarration").files=transfer.files;
      const audio=document.getElementById("voicePreview");audio.src=url;audio.style.display="block";audio.load();
      const a=document.createElement("a");a.href=url;a.download="narration.mp3";document.body.appendChild(a);a.click();a.remove();
      box.textContent="تم إنشاء التعليق الصوتي MP3 وتنزيله. استمع إليه من مشغل الصوت قبل استخدامه في المونتاج.";
