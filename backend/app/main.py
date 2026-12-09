@@ -17,7 +17,6 @@ from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 from app.production import ProductionPrepareRequest, prepare_production
 import edge_tts
 import tempfile
-from pathlib import Path
 
 from app.content import (
     IdeaRequest,
