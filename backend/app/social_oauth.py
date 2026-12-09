@@ -4,7 +4,7 @@ from pathlib import Path
 from cryptography.fernet import Fernet
 
 def _connect():
-    path=Path(os.getenv("SOCIAL_TOKEN_DB_PATH","/var/data/social_tokens.db"))
+    path=Path(os.getenv("SOCIAL_TOKEN_DB_PATH","./data/social_tokens.db"))
     path.parent.mkdir(parents=True,exist_ok=True)
     db=sqlite3.connect(path)
     db.execute("CREATE TABLE IF NOT EXISTS oauth_states (nonce TEXT PRIMARY KEY, provider TEXT NOT NULL, expires_at INTEGER NOT NULL)")
