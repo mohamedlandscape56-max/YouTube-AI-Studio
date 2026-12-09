@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from app.ai_provider import (
@@ -15,6 +15,9 @@ from app.ai_provider import (
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 from app.production import ProductionPrepareRequest, prepare_production
+import edge_tts
+import tempfile
+from pathlib import Path
 
 from app.content import (
     IdeaRequest,
@@ -336,6 +339,51 @@ async def prepare_video_production(payload: ProductionPrepareRequest) -> dict:
         return prepare_production(payload)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+class VoiceoverRequest(BaseModel):
+    script: str = Field(min_length=5, max_length=12000)
+    language: str = Field(default="ar", pattern="^(ar|en)$")
+    voice: str | None = None
+    rate: str = Field(default="+0%", pattern="^[+-](?:[0-9]|[1-9][0-9])%$")
+
+
+VOICE_OPTIONS = {
+    "ar": {"ar-EG-SalmaNeural", "ar-EG-ShakirNeural"},
+    "en": {"en-US-JennyNeural", "en-US-GuyNeural"},
+}
+
+
+@app.post("/api/v1/production/voiceover", tags=["video-production"], summary="Generate narration audio from an approved script")
+async def generate_voiceover(payload: VoiceoverRequest) -> Response:
+    """Generate an MP3 narration using Microsoft Edge's online TTS service."""
+    voice = payload.voice or ("ar-EG-SalmaNeural" if payload.language == "ar" else "en-US-JennyNeural")
+    if voice not in VOICE_OPTIONS[payload.language]:
+        raise HTTPException(status_code=422, detail="الصوت المختار لا يتوافق مع لغة النص.")
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as temp_file:
+            temp_path = Path(temp_file.name)
+        communicate = edge_tts.Communicate(payload.script, voice, rate=payload.rate)
+        await communicate.save(str(temp_path))
+        audio_bytes = temp_path.read_bytes()
+        if not audio_bytes:
+            raise RuntimeError("The TTS provider returned an empty audio file.")
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={"Content-Disposition": 'attachment; filename="youtube-ai-studio-voiceover.mp3"'},
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"تعذر إنشاء التعليق الصوتي. تحقق من اتصال الخادم بالإنترنت ثم حاول مجددًا. ({type(exc).__name__})",
+        ) from None
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
 
 
 
