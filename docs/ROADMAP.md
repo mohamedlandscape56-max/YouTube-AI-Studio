@@ -4,7 +4,7 @@
 - [x] Define product scope and architecture.
 - [x] Establish repository documentation.
 - [x] Add backend API skeleton and health endpoint.
-- [x] Add unit tests for scoring and disconnected-source behavior.\n- [ ] Add continuous integration.
+- [x] Add unit tests for scoring and disconnected-source behavior.\n- [x] Add GitHub Actions continuous integration for backend tests.
 - [ ] Add configuration validation and structured logging.
 
 ## Milestone 2 — Trend intelligence
