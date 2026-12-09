@@ -139,6 +139,90 @@ class YouTubeDataAPISource:
             })
         return results
 
+
+    async def get_recent_channel_videos(
+        self, channel_id: str, max_results: int = 10
+    ) -> dict[str, Any]:
+        """Fetch a channel's recent uploads through its public uploads playlist."""
+        if not self._api_key:
+            raise YouTubeDataAPIError("YouTube source is not configured.")
+        timeout = httpx.Timeout(20.0, connect=10.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            channel_payload = await self._get(
+                client, "channels",
+                {"key": self._api_key, "part": "contentDetails,snippet", "id": channel_id},
+            )
+            channel_items = channel_payload.get("items", [])
+            if not channel_items:
+                return {"channel_id": channel_id, "videos": [], "video_count": 0}
+            channel = channel_items[0]
+            uploads_playlist = (
+                (channel.get("contentDetails") or {})
+                .get("relatedPlaylists", {}).get("uploads")
+            )
+            if not uploads_playlist:
+                return {"channel_id": channel_id, "videos": [], "video_count": 0}
+            playlist_payload = await self._get(
+                client, "playlistItems",
+                {
+                    "key": self._api_key, "part": "snippet,contentDetails",
+                    "playlistId": uploads_playlist, "maxResults": max_results,
+                },
+            )
+            video_ids = [
+                (item.get("contentDetails") or {}).get("videoId")
+                for item in playlist_payload.get("items", [])
+                if (item.get("contentDetails") or {}).get("videoId")
+            ]
+            if not video_ids:
+                return {"channel_id": channel_id, "channel_title": (channel.get("snippet") or {}).get("title"), "videos": [], "video_count": 0}
+            video_payload = await self._get(
+                client, "videos",
+                {
+                    "key": self._api_key, "part": "snippet,statistics,contentDetails",
+                    "id": ",".join(video_ids), "maxResults": len(video_ids),
+                },
+            )
+        videos = []
+        for item in video_payload.get("items", []):
+            snippet = item.get("snippet") or {}
+            stats = item.get("statistics") or {}
+            def as_int(value: Any) -> int | None:
+                try:
+                    return int(value) if value is not None else None
+                except (TypeError, ValueError):
+                    return None
+            views = as_int(stats.get("viewCount"))
+            likes = as_int(stats.get("likeCount"))
+            comments = as_int(stats.get("commentCount"))
+            engagement_rate = (
+                round(((likes or 0) + (comments or 0)) / views * 100, 2)
+                if views and (likes is not None or comments is not None) else None
+            )
+            video_id = item.get("id")
+            videos.append({
+                "video_id": video_id,
+                "title": snippet.get("title"),
+                "published_at": snippet.get("publishedAt"),
+                "views": views,
+                "likes": likes,
+                "comments": comments,
+                "engagement_rate_percent": engagement_rate,
+                "duration": (item.get("contentDetails") or {}).get("duration"),
+                "url": f"https://www.youtube.com/watch?v={video_id}",
+            })
+        videos.sort(key=lambda video: video["views"] if video["views"] is not None else -1, reverse=True)
+        known_views = [video["views"] for video in videos if video["views"] is not None]
+        return {
+            "channel_id": channel_id,
+            "channel_title": (channel.get("snippet") or {}).get("title"),
+            "videos": videos,
+            "video_count": len(videos),
+            "average_views": round(sum(known_views) / len(known_views), 1) if known_views else None,
+            "median_views": sorted(known_views)[len(known_views) // 2] if known_views else None,
+            "notice": "Recent uploads only. Public counts are snapshots, not view velocity. Engagement rate uses available likes and comments divided by views; hidden metrics remain unavailable.",
+        }
+
     @staticmethod
     def to_observations(
         query: str,
