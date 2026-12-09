@@ -113,10 +113,6 @@ async def search_youtube_trends(
 class CompetitorAnalysisRequest(BaseModel):
     channel_ids: list[str] = Field(min_length=2, max_length=10)
 
-    @classmethod
-    def validate_channel_ids(cls, value):
-        return value
-
 
 @app.post("/api/v1/competitors/analyze", tags=["competitor-intelligence"], summary="Compare public YouTube channel statistics")
 async def analyze_competitor_channels(payload: CompetitorAnalysisRequest) -> dict:
