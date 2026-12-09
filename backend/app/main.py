@@ -201,7 +201,7 @@ async def start_social_oauth(provider: str):
         client_key = os.getenv("TIKTOK_CLIENT_KEY")
         if not client_key or not os.getenv("TIKTOK_CLIENT_SECRET"):
             raise HTTPException(status_code=503, detail="Set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET in server secrets.")
-        params = {"client_key": client_key, "response_type": "code", "scope": "user.info.basic,video.publish", "redirect_uri": redirect_uri, "state": state}
+        params = {"client_key": client_key, "response_type": "code", "scope": "user.info.basic", "redirect_uri": redirect_uri, "state": state}
         url = "https://www.tiktok.com/v2/auth/authorize/?" + urlencode(params)
     else:
         app_id = os.getenv("INSTAGRAM_APP_ID")
