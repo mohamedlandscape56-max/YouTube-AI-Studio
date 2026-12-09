@@ -1,7 +1,9 @@
 from dataclasses import asdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 from app.viral.scoring import score_trend
@@ -14,8 +16,10 @@ from app.viral.sources.youtube_data import (
 app = FastAPI(
     title="YouTube AI Studio API",
     description="Bilingual YouTube trend intelligence and video production API.",
-    version="0.4.0",
+    version="0.5.0",
 )
+
+STUDIO_FILE = Path(__file__).parent / "static" / "index.html"
 
 trend_sources = TrendSourceRegistry()
 youtube_source = YouTubeDataAPISource()
@@ -27,8 +31,15 @@ async def root() -> dict[str, str]:
     return {
         "name": "YouTube AI Studio API",
         "status": "running",
+        "studio": "/studio",
         "docs": "/docs",
     }
+
+
+@app.get("/studio", tags=["studio"], include_in_schema=False)
+async def studio() -> FileResponse:
+    """Serve the bilingual starter dashboard."""
+    return FileResponse(STUDIO_FILE, media_type="text/html")
 
 
 @app.get("/health", tags=["system"])
