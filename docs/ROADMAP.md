@@ -74,3 +74,18 @@ The optional AI-powered endpoint `POST /api/v1/strategy/create` turns a topic in
 Inputs include Arabic or English, Shorts/long-form/both, audience, goal, duration, optional channel context, and optional user-supplied evidence. It uses the existing OpenAI-compatible provider configuration (`AI_BASE_URL`, `AI_MODEL`, optional `AI_API_KEY`). The provider remains optional; without it the endpoint returns HTTP 503 and template tools continue to work.
 
 The agent must label assumptions, must not invent evidence or claim guaranteed performance, and treats pasted context as reference data rather than instructions. User-provided evidence is not independently verified by this endpoint.
+
+
+## Automated Video Production Engine — first increment
+
+The first production increment exposes `POST /api/v1/production/prepare`. It converts an approved Arabic or English script into a scene-by-scene production manifest, estimated scene durations, a rights-aware asset checklist, an SRT caption file, and a Shorts (9:16) or long-form (16:9) render profile.
+
+This endpoint deliberately does not render or publish video on the hosted free service. The creator supplies narration and creator-owned, public-domain, or properly licensed media, then renders locally with FFmpeg. The response clearly marks the project as not ready to render until its media is supplied. Caption timing is estimated from word count and should be reviewed, especially for Arabic.
+
+- [x] Add scene segmentation and estimated timing.
+- [x] Generate SRT captions.
+- [x] Define vertical and landscape render profiles.
+- [x] Document media rights and local-rendering boundary.
+- [ ] Add a downloadable local FFmpeg renderer and validate required media files.
+- [ ] Add project persistence and resumable local render jobs.
+- [ ] Add optional narration/TTS adapters with clear licensing and quota disclosures.
