@@ -90,3 +90,31 @@ def test_scene_video_returns_clear_setup_message_without_provider(monkeypatch):
     )
     assert response.status_code == 503
     assert "ComfyUI" in response.json()["detail"]
+
+
+def test_social_status_is_honest_when_credentials_are_missing(monkeypatch):
+    for key in ("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET", "PUBLIC_BASE_URL"):
+        monkeypatch.delenv(key, raising=False)
+    response = client.get("/api/v1/social/status")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["publishing_enabled"] is False
+    assert body["approval_required"] is True
+    assert body["tiktok"]["credentials_configured"] is False
+    assert body["instagram"]["credentials_configured"] is False
+    assert body["tiktok"]["oauth_implemented"] is False
+    assert body["instagram"]["oauth_implemented"] is False
+
+
+def test_social_status_reports_configured_credentials_without_exposing_them(monkeypatch):
+    monkeypatch.setenv("TIKTOK_CLIENT_KEY", "test-client-key")
+    monkeypatch.setenv("TIKTOK_CLIENT_SECRET", "do-not-return-this")
+    monkeypatch.setenv("INSTAGRAM_APP_ID", "test-app-id")
+    monkeypatch.setenv("INSTAGRAM_APP_SECRET", "do-not-return-this-either")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://studio.example")
+    body = client.get("/api/v1/social/status").json()
+    assert body["tiktok"]["credentials_configured"] is True
+    assert body["instagram"]["credentials_configured"] is True
+    assert body["tiktok"]["redirect_uri"] == "https://studio.example/api/v1/social/tiktok/callback"
+    assert body["instagram"]["redirect_uri"] == "https://studio.example/api/v1/social/instagram/callback"
+    assert "do-not-return-this" not in str(body)
