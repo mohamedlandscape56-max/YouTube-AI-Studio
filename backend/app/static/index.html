@@ -75,12 +75,46 @@
         <div id="scoreResult" class="result" aria-live="polite" data-i18n="scoreEmpty">أدخل المؤشرات ثم اضغط حساب التقييم.</div>
       </article>
     </section>
+
+    <section class="grid" aria-label="Content studio">
+      <article class="card wide">
+        <h2 data-i18n="contentStudio">استوديو صناعة المحتوى</h2>
+        <p class="muted" data-i18n="contentStudioDesc">أنشئ أفكارًا ومسودات قابلة للتحرير. هذه القوالب لا تمثل بيانات ترند حية.</p>
+        <div class="fields">
+          <form id="ideasForm" class="card" style="padding:14px">
+            <h2 data-i18n="ideasTitle">اقتراح أفكار الفيديو</h2>
+            <div class="field"><label for="ideasTopic" data-i18n="topic">الموضوع</label><input id="ideasTopic" required minlength="2" value="أدوات الذكاء الاصطناعي"></div>
+            <div class="field"><label for="ideasLang" data-i18n="language">اللغة</label><select id="ideasLang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+            <div class="field"><label for="ideasFormat" data-i18n="format">شكل الفيديو</label><select id="ideasFormat"><option value="both">Shorts + Long-form</option><option value="shorts">Shorts</option><option value="long_form">Long-form</option></select></div>
+            <button class="primary" type="submit" data-i18n="generateIdeas">اقترح أفكارًا</button>
+            <div id="ideasResult" class="result" aria-live="polite"></div>
+          </form>
+          <form id="scriptForm" class="card" style="padding:14px">
+            <h2 data-i18n="scriptTitle">كتابة السكريبت</h2>
+            <div class="field"><label for="scriptTopic" data-i18n="topic">الموضوع</label><input id="scriptTopic" required minlength="2" value="أدوات الذكاء الاصطناعي"></div>
+            <div class="fields">
+              <div class="field"><label for="scriptLang" data-i18n="language">اللغة</label><select id="scriptLang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+              <div class="field"><label for="scriptFormat" data-i18n="format">شكل الفيديو</label><select id="scriptFormat"><option value="shorts">Shorts</option><option value="long_form">Long-form</option></select></div>
+            </div>
+            <button class="primary" type="submit" data-i18n="generateScript">أنشئ مسودة السكريبت</button>
+            <div id="scriptResult" class="result" aria-live="polite"></div>
+          </form>
+        </div>
+        <form id="metadataForm" class="card" style="padding:14px;margin-top:14px">
+          <h2 data-i18n="metadataTitle">العناوين والوصف والكلمات المفتاحية</h2>
+          <div class="field"><label for="metadataTopic" data-i18n="topic">الموضوع</label><input id="metadataTopic" required minlength="2" value="أدوات الذكاء الاصطناعي"></div>
+          <div class="field"><label for="metadataLang" data-i18n="language">اللغة</label><select id="metadataLang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+          <button class="primary" type="submit" data-i18n="generateMetadata">إنشاء بيانات الفيديو</button>
+          <div id="metadataResult" class="result" aria-live="polite"></div>
+        </form>
+      </article>
+    </section>
     <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
   </main>
 <script>
 const translations = {
-  ar:{tagline:"منصة ذكية لاكتشاف أفكار الفيديو وتقييم فرصها",systemTitle:"حالة النظام",apiOnline:"واجهة API تعمل",systemDesc:"تم تشغيل النسخة الأساسية. تحقق من اتصال مصادر البيانات قبل الاعتماد على أي نتائج.",checking:"جارٍ فحص مصادر الترند...",refresh:"تحديث الحالة",docs:"توثيق API",searchTitle:"البحث المباشر في YouTube",searchDesc:"يتطلب مفتاح YouTube Data API محفوظًا في إعدادات الخادم. لا تضع المفتاح هنا.",topic:"الموضوع",language:"اللغة",region:"المنطقة",search:"بحث مباشر",searchDisabled:"البحث المباشر غير متاح حتى يتم إعداد مصدر YouTube.",scoreTitle:"مقيّم فرص الانتشار",scoreDesc:"أدخل مؤشرات تقديرية من 0 إلى 100. النتيجة أداة لترتيب الأولويات وليست توقعًا مضمونًا للمشاهدات.",format:"شكل الفيديو",momentum:"زخم الموضوع",engagement:"التفاعل",freshness:"حداثة الموضوع",audience:"ملاءمة الجمهور",evidence:"جودة الأدلة",competition:"تشبع المنافسة (الأقل أفضل)",calculate:"احسب Viral Opportunity Score",scoreEmpty:"أدخل المؤشرات ثم اضغط حساب التقييم.",footer:"نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.",liveReady:"مصدر YouTube متصل. البحث المباشر متاح.",notLive:"مصدر YouTube غير مُعدّ. أضف YOUTUBE_API_KEY في إعدادات Render إذا أردت البحث الحي.",scoreLabel:"النتيجة",recommendation:"التوصية",components:"تفصيل النقاط",sourceError:"تعذر فحص المصادر. حاول مرة أخرى.",working:"جارٍ التنفيذ...",noResults:"لم يتم العثور على فيديوهات في الاستجابة.",count:"عدد المؤشرات"},
-  en:{tagline:"Discover video ideas and assess their opportunities",systemTitle:"System status",apiOnline:"API is online",systemDesc:"The core service is running. Check provider readiness before relying on results.",checking:"Checking trend sources...",refresh:"Refresh status",docs:"API docs",searchTitle:"Live YouTube search",searchDesc:"Requires a YouTube Data API key stored in server settings. Never paste the key here.",topic:"Topic",language:"Language",region:"Region",search:"Search YouTube",searchDisabled:"Live search is unavailable until a YouTube provider is configured.",scoreTitle:"Viral opportunity scorer",scoreDesc:"Enter estimated indicators from 0 to 100. This prioritizes ideas; it does not guarantee views.",format:"Video format",momentum:"Topic momentum",engagement:"Engagement",freshness:"Freshness",audience:"Audience fit",evidence:"Evidence quality",competition:"Competition saturation (lower is better)",calculate:"Calculate Viral Opportunity Score",scoreEmpty:"Enter the indicators and calculate a score.",footer:"Prototype — no guaranteed virality; demo estimates are never presented as live data.",liveReady:"YouTube source connected. Live search is available.",notLive:"YouTube source is not configured. Add YOUTUBE_API_KEY in Render settings to enable live search.",scoreLabel:"Score",recommendation:"Recommendation",components:"Score breakdown",sourceError:"Could not check sources. Try again.",working:"Working...",noResults:"No videos were returned.",count:"Observations"}
+  ar:{tagline:"منصة ذكية لاكتشاف أفكار الفيديو وتقييم فرصها",systemTitle:"حالة النظام",apiOnline:"واجهة API تعمل",systemDesc:"تم تشغيل النسخة الأساسية. تحقق من اتصال مصادر البيانات قبل الاعتماد على أي نتائج.",checking:"جارٍ فحص مصادر الترند...",refresh:"تحديث الحالة",docs:"توثيق API",searchTitle:"البحث المباشر في YouTube",searchDesc:"يتطلب مفتاح YouTube Data API محفوظًا في إعدادات الخادم. لا تضع المفتاح هنا.",topic:"الموضوع",language:"اللغة",region:"المنطقة",search:"بحث مباشر",searchDisabled:"البحث المباشر غير متاح حتى يتم إعداد مصدر YouTube.",scoreTitle:"مقيّم فرص الانتشار",scoreDesc:"أدخل مؤشرات تقديرية من 0 إلى 100. النتيجة أداة لترتيب الأولويات وليست توقعًا مضمونًا للمشاهدات.",format:"شكل الفيديو",momentum:"زخم الموضوع",engagement:"التفاعل",freshness:"حداثة الموضوع",audience:"ملاءمة الجمهور",evidence:"جودة الأدلة",competition:"تشبع المنافسة (الأقل أفضل)",calculate:"احسب Viral Opportunity Score",scoreEmpty:"أدخل المؤشرات ثم اضغط حساب التقييم.",footer:"نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.",liveReady:"مصدر YouTube متصل. البحث المباشر متاح.",notLive:"مصدر YouTube غير مُعدّ. أضف YOUTUBE_API_KEY في إعدادات Render إذا أردت البحث الحي.",scoreLabel:"النتيجة",recommendation:"التوصية",components:"تفصيل النقاط",sourceError:"تعذر فحص المصادر. حاول مرة أخرى.",working:"جارٍ التنفيذ...",noResults:"لم يتم العثور على فيديوهات في الاستجابة.",count:"عدد المؤشرات",contentStudio:"استوديو صناعة المحتوى",contentStudioDesc:"أنشئ أفكارًا ومسودات قابلة للتحرير. هذه القوالب لا تمثل بيانات ترند حية.",ideasTitle:"اقتراح أفكار الفيديو",scriptTitle:"كتابة السكريبت",metadataTitle:"العناوين والوصف والكلمات المفتاحية",generateIdeas:"اقترح أفكارًا",generateScript:"أنشئ مسودة السكريبت",generateMetadata:"إنشاء بيانات الفيديو"},
+  en:{tagline:"Discover video ideas and assess their opportunities",systemTitle:"System status",apiOnline:"API is online",systemDesc:"The core service is running. Check provider readiness before relying on results.",checking:"Checking trend sources...",refresh:"Refresh status",docs:"API docs",searchTitle:"Live YouTube search",searchDesc:"Requires a YouTube Data API key stored in server settings. Never paste the key here.",topic:"Topic",language:"Language",region:"Region",search:"Search YouTube",searchDisabled:"Live search is unavailable until a YouTube provider is configured.",scoreTitle:"Viral opportunity scorer",scoreDesc:"Enter estimated indicators from 0 to 100. This prioritizes ideas; it does not guarantee views.",format:"Video format",momentum:"Topic momentum",engagement:"Engagement",freshness:"Freshness",audience:"Audience fit",evidence:"Evidence quality",competition:"Competition saturation (lower is better)",calculate:"Calculate Viral Opportunity Score",scoreEmpty:"Enter the indicators and calculate a score.",footer:"Prototype — no guaranteed virality; demo estimates are never presented as live data.",liveReady:"YouTube source connected. Live search is available.",notLive:"YouTube source is not configured. Add YOUTUBE_API_KEY in Render settings to enable live search.",scoreLabel:"Score",recommendation:"Recommendation",components:"Score breakdown",sourceError:"Could not check sources. Try again.",working:"Working...",noResults:"No videos were returned.",count:"Observations",contentStudio:"Content creation studio",contentStudioDesc:"Create editable ideas and drafts. These templates are not live trend data.",ideasTitle:"Video idea suggestions",scriptTitle:"Script drafting",metadataTitle:"Titles, description and keywords",generateIdeas:"Suggest ideas",generateScript:"Create script draft",generateMetadata:"Create video metadata"}
 };
 let lang="ar";
 const t=(key)=>translations[lang][key]||key;
@@ -108,6 +142,15 @@ document.getElementById("scoreForm").addEventListener("submit",async(event)=>{
  catch(e){box.textContent=e.message;}
 });
 applyLanguage();refreshSources();
+
+async function submitJSON(url,payload,target){
+ const box=document.getElementById(target);box.textContent=t("working");
+ try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.detail?JSON.stringify(data.detail):"HTTP "+r.status);box.textContent=JSON.stringify(data,null,2);}
+ catch(e){box.textContent=e.message;}
+}
+document.getElementById("ideasForm").addEventListener("submit",e=>{e.preventDefault();submitJSON("/api/v1/content/ideas",{topic:document.getElementById("ideasTopic").value,language:document.getElementById("ideasLang").value,format:document.getElementById("ideasFormat").value,count:5},"ideasResult");});
+document.getElementById("scriptForm").addEventListener("submit",e=>{e.preventDefault();submitJSON("/api/v1/content/script",{topic:document.getElementById("scriptTopic").value,language:document.getElementById("scriptLang").value,format:document.getElementById("scriptFormat").value},"scriptResult");});
+document.getElementById("metadataForm").addEventListener("submit",e=>{e.preventDefault();submitJSON("/api/v1/content/metadata",{topic:document.getElementById("metadataTopic").value,language:document.getElementById("metadataLang").value},"metadataResult");});
 </script>
 </body>
 </html>
