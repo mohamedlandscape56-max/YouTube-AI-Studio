@@ -102,8 +102,9 @@ def test_social_status_is_honest_when_credentials_are_missing(monkeypatch):
     assert body["approval_required"] is True
     assert body["tiktok"]["credentials_configured"] is False
     assert body["instagram"]["credentials_configured"] is False
-    assert body["tiktok"]["oauth_implemented"] is False
-    assert body["instagram"]["oauth_implemented"] is False
+    assert body["tiktok"]["oauth_implemented"] is True
+    assert body["instagram"]["oauth_implemented"] is True
+    assert body["instagram"]["required_scope"] == "instagram_business_content_publish"
 
 
 def test_social_status_reports_configured_credentials_without_exposing_them(monkeypatch):
