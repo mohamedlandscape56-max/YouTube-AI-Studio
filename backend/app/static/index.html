@@ -455,6 +455,12 @@ document.getElementById("competitorVideosButton").addEventListener("click", asyn
 function renderSceneImageCards(manifest){
  const host=document.getElementById("sceneImageCards");
  host.replaceChildren();
+ const videoButtons=[];
+ const providerNotice=document.createElement("p");
+ providerNotice.className="muted";
+ providerNotice.setAttribute("aria-live","polite");
+ providerNotice.textContent="جارٍ التحقق من توفر مولّد الفيديو المتحرك...";
+ host.appendChild(providerNotice);
  (manifest.scenes||[]).slice(0,12).forEach((scene,index)=>{
   const card=document.createElement("div");card.className="panel";card.style.margin="10px 0";
   const heading=document.createElement("strong");heading.textContent="المشهد "+(index+1);card.appendChild(heading);
@@ -462,7 +468,7 @@ function renderSceneImageCards(manifest){
   const prompt=document.createElement("textarea");prompt.rows=3;prompt.value="Cinematic realistic documentary still, visually compelling composition, high detail. Illustrate this scene: "+scene.narration+". No text, no captions, no logos, no watermark.";prompt.setAttribute("aria-label","وصف صورة المشهد "+(index+1));card.appendChild(prompt);
   const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="ولّد صورة هذا المشهد";card.appendChild(button);
   const status=document.createElement("p");status.className="muted";status.setAttribute("aria-live","polite");card.appendChild(status);
-  const videoButton=document.createElement("button");videoButton.type="button";videoButton.className="secondary";videoButton.style.marginTop="8px";videoButton.textContent="ولّد مقطع فيديو متحرك (يتطلب ربط ComfyUI)";card.appendChild(videoButton);
+  const videoButton=document.createElement("button");videoButton.type="button";videoButton.className="secondary";videoButton.style.marginTop="8px";videoButton.textContent="ولّد مقطع فيديو متحرك";videoButton.disabled=true;videoButtons.push(videoButton);card.appendChild(videoButton);
   const videoPreview=document.createElement("video");videoPreview.controls=true;videoPreview.style.cssText="display:none;width:100%;max-height:320px;border-radius:12px;margin-top:8px";card.appendChild(videoPreview);
   videoButton.addEventListener("click",async()=>{
    const text=prompt.value.trim();videoButton.disabled=true;status.textContent="جارٍ التحقق من مولّد الفيديو...";
@@ -496,6 +502,18 @@ function renderSceneImageCards(manifest){
   });
   host.appendChild(card);
  });
+ fetch("/api/v1/production/video-provider")
+  .then(async response=>{if(!response.ok)throw new Error("provider status unavailable");return response.json();})
+  .then(provider=>{
+   if(provider.configured){
+    providerNotice.textContent="مولّد الفيديو المتحرك متصل. يمكنك إنشاء مقطع لكل مشهد.";
+    videoButtons.forEach(button=>{button.disabled=false;button.title="إنشاء فيديو لهذا المشهد";});
+   }else{
+    providerNotice.textContent="توليد الصور الثابتة متاح تجريبيًا. الفيديوهات المتحركة غير مفعّلة لأن ComfyUI غير مربوط؛ لن يتم إرسال طلبات توليد فيديو.";
+    videoButtons.forEach(button=>{button.disabled=true;button.title="يتطلب إعداد ComfyUI أولًا";});
+   }
+  })
+  .catch(()=>{providerNotice.textContent="تعذر التحقق من مولّد الفيديو. أعد تحميل تجهيز المشاهد لاحقًا.";videoButtons.forEach(button=>{button.disabled=true;});});
 }
 
 </script>
