@@ -66,6 +66,7 @@ async def root() -> dict[str, str]:
     }
 
 
+@app.get("/tiktoknMNNSPuRjHYv3YvQDgJhsKhOASv1McJE.txt", include_in_schema=False)
 @app.get("/tiktoknMNNSPuRjHYv3YvQDgJhsKhOASv1McJE", include_in_schema=False)
 async def tiktok_site_verification() -> Response:
     """Serve the TikTok URL-prefix verification token at the site root."""
