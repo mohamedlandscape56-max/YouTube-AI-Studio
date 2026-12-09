@@ -309,6 +309,111 @@ async def social_integration_status() -> dict:
     }
 
 
+@app.get("/api/v1/social/youtube/connect", tags=["youtube-oauth"])
+async def start_youtube_oauth():
+    """Start Google OAuth to connect the creator's YouTube channel."""
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        raise HTTPException(status_code=503, detail="Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in server environment.")
+    redirect_uri = _social_redirect_uri("youtube")
+    try:
+        state = create_state("youtube")
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "https://www.googleapis.com/auth/youtube.readonly",
+        "access_type": "offline",
+        "include_granted_scopes": "true",
+        "prompt": "consent",
+        "state": state,
+    }
+    return RedirectResponse(
+        "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params),
+        status_code=302,
+    )
+
+
+@app.get("/api/v1/social/youtube/callback", tags=["youtube-oauth"])
+async def youtube_oauth_callback(code: str | None = None, state: str | None = None, error: str | None = None):
+    """Exchange Google's authorization code and store the channel token securely."""
+    if error:
+        raise HTTPException(status_code=400, detail="Google/YouTube authorization was declined.")
+    if not code or not state or not consume_state(state, "youtube"):
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used OAuth state.")
+    redirect_uri = _social_redirect_uri("youtube")
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            token_response = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": os.getenv("GOOGLE_CLIENT_ID"),
+                    "client_secret": os.getenv("GOOGLE_CLIENT_SECRET"),
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            token_response.raise_for_status()
+            token_data = token_response.json()
+            access_token = token_data.get("access_token")
+            if not access_token:
+                raise HTTPException(status_code=502, detail="Google did not return an access token.")
+            channel_response = await client.get(
+                "https://www.googleapis.com/youtube/v3/channels",
+                params={"part": "snippet,statistics", "mine": "true"},
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            channel_response.raise_for_status()
+            channel_items = channel_response.json().get("items", [])
+        if not channel_items:
+            raise HTTPException(status_code=404, detail="No YouTube channel was found for this Google account.")
+        channel = channel_items[0]
+        snippet = channel.get("snippet") or {}
+        stats = channel.get("statistics") or {}
+        save_tokens("youtube", {
+            **token_data,
+            "channel": {
+                "id": channel.get("id"),
+                "title": snippet.get("title"),
+                "custom_url": snippet.get("customUrl"),
+                "thumbnail": (snippet.get("thumbnails") or {}).get("default", {}).get("url"),
+                "subscriber_count": stats.get("subscriberCount"),
+                "video_count": stats.get("videoCount"),
+            },
+        })
+    except HTTPException:
+        raise
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        raise HTTPException(status_code=502, detail=f"Google/YouTube API rejected the OAuth request (HTTP {status}). Check OAuth consent and redirect URI settings.") from None
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Could not complete Google/YouTube authorization.") from None
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    return RedirectResponse(url="/studio?youtube_connected=1", status_code=303)
+
+
+@app.get("/api/v1/social/youtube/status", tags=["youtube-oauth"])
+async def youtube_connection_status() -> dict:
+    """Return YouTube connection state without exposing tokens."""
+    return {
+        "configured": bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")),
+        "connected": "youtube" in connected_providers(),
+        "redirect_uri": (
+            f"{_public_application_url()}/api/v1/social/youtube/callback"
+            if _public_application_url() else None
+        ),
+        "publishing_enabled": False,
+        "scope": "https://www.googleapis.com/auth/youtube.readonly",
+        "notice": "Channel read access only. Upload and publishing permissions are not enabled.",
+    }
+
+
 class CompetitorVideoAnalysisRequest(BaseModel):
     channel_ids: list[str] = Field(min_length=1, max_length=5)
     max_videos_per_channel: int = Field(default=10, ge=1, le=20)
