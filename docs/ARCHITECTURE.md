@@ -1,28 +1,20 @@
 # Architecture
 
+## Design principles
+
+1. **Local-first:** developers can run the initial product on their own machines.
+2. **Free-first:** no paid cloud account, billing profile, or commercial AI subscription is mandatory for the core workflow.
+3. **Provider-neutral:** AI, TTS, trend, storage, and publishing integrations sit behind adapters.
+4. **Evidence-aware:** unavailable data stays unavailable; demo fixtures are labeled as demo data.
+5. **Approval-gated:** public publishing requires explicit creator approval.
+
+Free-first does not mean unlimited free usage. Local models require suitable hardware, and external free tiers may have quotas, rate limits, or changing terms.
+
 ## System overview
 
-The system is organized as independently testable services. The initial implementation keeps the API small; external providers are added behind adapters so vendors can be changed without rewriting product logic.
+The initial local setup consists of a browser or future Next.js dashboard, FastAPI, trend intelligence and project services, SQLite, local media files, local FFmpeg, and optional provider adapters.
 
-```text
-Next.js dashboard
-      |
-      v
-FastAPI application
-      |
-      +-- Trend intelligence
-      +-- Research and script agents
-      +-- Production orchestration
-      +-- YouTube integration
-      +-- Analytics learning loop
-      |
-      +-- PostgreSQL (persistent records)
-      +-- Redis / Celery (background jobs)
-      +-- Object storage (media and renders)
-      |
-      +-- AI / TTS / media provider adapters
-      +-- YouTube Data API + Google OAuth
-```
+Production deployments may optionally replace selected components with PostgreSQL, Redis/Celery, S3-compatible storage, and hosted AI providers. These are scale-out choices, not prerequisites for the starter application.
 
 ## Main domain objects
 
@@ -34,17 +26,31 @@ FastAPI application
 - **PublishJob:** upload metadata, visibility, approval record, and YouTube video ID.
 - **PerformanceSnapshot:** authorized analytics measurements used by the learning loop.
 
+## Storage strategy
+
+- Start with SQLite for a simple single-user local setup.
+- Keep database access behind a repository/service boundary so PostgreSQL can be added for production workloads.
+- Store media on the local filesystem during development; never commit generated media to Git.
+- Add cloud object storage only as an explicitly configured deployment option.
+- Keep secrets in environment variables or a secret manager.
+
+## Background work
+
+The first local version should use simple, recoverable execution without requiring Redis. Add a queue abstraction and local task runner before introducing Redis/Celery as an optional distributed worker backend. Long-running tasks need checkpoints, retries, and idempotency before production use.
+
+## Provider adapters
+
+- **Trend sources:** return source-attributed observations, collection times, and provider limitations.
+- **LLM:** support local inference (for example, through a separately installed local model runtime) and hosted providers through the same interface.
+- **TTS:** support replaceable local/free-tier and hosted providers; report voice, language, and licensing limitations.
+- **Media:** use creator-owned, public-domain, or properly licensed assets.
+- **YouTube:** YouTube Data API and OAuth are optional. Missing credentials must not prevent the core API from starting.
+
+A provider marked as demo or fixture must be visibly labeled and must never be presented as live trend data.
+
 ## Viral Opportunity Score
 
-The score is a transparent heuristic from 0 to 100, not a prediction guarantee. A first version should expose a breakdown rather than only a single number:
-
-- Momentum and engagement signals
-- Topic freshness
-- Competition / saturation
-- Audience and channel fit
-- Evidence quality and source coverage
-
-Missing signals must be marked as unavailable, not silently treated as positive. The scoring formula and weights should be versioned.
+The score is a transparent heuristic from 0 to 100, not a prediction guarantee. Expose a breakdown covering momentum, engagement, freshness, competition, audience fit, and evidence quality. Missing signals must be marked unavailable, not silently treated as positive. Version the formula and weights.
 
 ## Agent boundaries
 
@@ -63,10 +69,8 @@ Missing signals must be marked as unavailable, not silently treated as positive.
 - Validate uploads and file sizes; isolate media processing.
 - Keep publishing private / unlisted unless the user explicitly approves public visibility.
 - Add audit events for OAuth, upload, visibility changes, and approvals.
+- Do not silently activate paid services or create billable cloud resources.
 
 ## Deployment direction
 
-- Run API and worker as separate processes.
-- Use PostgreSQL for durable state and Redis for job coordination.
-- Store source media and rendered videos in object storage, not in Git.
-- Add retries, idempotency keys, job checkpoints, and cleanup policies before production use.
+Begin with local development and document each optional external dependency. For production, separate API and workers, use durable database and object storage, add monitoring/backups, and perform a security review.
