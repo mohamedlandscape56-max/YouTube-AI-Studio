@@ -1,0 +1,75 @@
+{
+  "title": "هل يمكن للذكاء الاصطناعي أن يصنع فيديو يوتيوب كاملًا؟",
+  "language": "ar",
+  "format": "shorts",
+  "render_profile": {
+    "aspect_ratio": "9:16",
+    "resolution": "1080x1920",
+    "frame_rate": 30,
+    "container": "mp4",
+    "video_codec": "libx264",
+    "audio_codec": "aac"
+  },
+  "estimated_duration_seconds": 41.38,
+  "scene_count": 5,
+  "scenes": [
+    {
+      "scene_id": "scene_01",
+      "narration": "تخيل إنك تقدر تعمل فيديو يوتيوب كامل من مجرد فكرة… من غير ما تكون مونتير أو كاتب محترف!",
+      "estimated_duration_seconds": 7.45,
+      "word_count": 18,
+      "visual_direction": "لقطة سينمائية عمودية لشخص أمام شاشة كمبيوتر، تتحول فكرة مكتوبة إلى مخطط فيديو؛ اترك مساحة علوية للنص.",
+      "asset_filename": "media/scene_01.jpg",
+      "asset_status": "needs_user_asset"
+    },
+    {
+      "scene_id": "scene_02",
+      "narration": "أكبر مشكلة بتواجه صناع المحتوى مش التصوير بس. دي كمان اختيار فكرة مناسبة، وكتابة سكريبت جذاب، وتجهيز المشاهد والترجمة والمونتاج.",
+      "estimated_duration_seconds": 8.28,
+      "word_count": 20,
+      "visual_direction": "صانع محتوى مرتبك أمام شاشة تحرير مزدحمة ونوافذ متعددة؛ حركة كاميرا خفيفة توضح ضغط المهام.",
+      "asset_filename": "media/scene_02.jpg",
+      "asset_status": "needs_user_asset"
+    },
+    {
+      "scene_id": "scene_03",
+      "narration": "لكن مع أدوات الذكاء الاصطناعي، تقدر تبدأ من فكرة، وتحولها إلى سكريبت، وتقسمها إلى مشاهد، وتجهز الترجمة، وبعدها تنتج الفيديو باستخدام أدوات المونتاج.",
+      "estimated_duration_seconds": 9.52,
+      "word_count": 23,
+      "visual_direction": "واجهة إنتاج محتوى خيالية ونظيفة: فكرة تتحول إلى نص ثم بطاقات مشاهد وترجمة؛ لا تعرض شعارات أو بيانات حقيقية.",
+      "asset_filename": "media/scene_03.jpg",
+      "asset_status": "needs_user_asset"
+    },
+    {
+      "scene_id": "scene_04",
+      "narration": "والأهم إنك تقدر تحلل الموضوعات الرائجة، وتدرس المنافسين، وتختار أفكارًا عندها فرص أفضل لجذب الجمهور. دي مساعدة ذكية، مش ضمان للانتشار.",
+      "estimated_duration_seconds": 8.69,
+      "word_count": 21,
+      "visual_direction": "لوحة تحليلات فيديو عامة برسوم بيانية ومقارنة قنوات؛ اجعل الأرقام غير مقروءة أو تجريدية لتجنب اختلاق إحصاءات.",
+      "asset_filename": "media/scene_04.jpg",
+      "asset_status": "needs_user_asset"
+    },
+    {
+      "scene_id": "scene_05",
+      "narration": "هل تعتقد إن الذكاء الاصطناعي هيغير مستقبل صناعة المحتوى؟ اكتب رأيك في التعليقات، وتابعنا علشان تشوف التجربة كاملة!",
+      "estimated_duration_seconds": 7.45,
+      "word_count": 18,
+      "visual_direction": "هاتف يعرض فيديو عموديًا جاهزًا مع رموز تعليق ومتابعة عامة؛ نهاية مشرقة مع مساحة لنداء التفاعل.",
+      "asset_filename": "media/scene_05.jpg",
+      "asset_status": "needs_user_asset"
+    }
+  ],
+  "captions_srt": "1\n00:00:00,000 --> 00:00:07,448\nتخيل إنك تقدر تعمل فيديو يوتيوب كامل من مجرد فكرة… من غير ما تكون مونتير أو كاتب محترف!\n\n2\n00:00:07,448 --> 00:00:15,724\nأكبر مشكلة بتواجه صناع المحتوى مش التصوير بس. دي كمان اختيار فكرة مناسبة، وكتابة سكريبت جذاب، وتجهيز المشاهد والترجمة والمونتاج.\n\n3\n00:00:15,724 --> 00:00:25,241\nلكن مع أدوات الذكاء الاصطناعي، تقدر تبدأ من فكرة، وتحولها إلى سكريبت، وتقسمها إلى مشاهد، وتجهز الترجمة، وبعدها تنتج الفيديو باستخدام أدوات المونتاج.\n\n4\n00:00:25,241 --> 00:00:33,931\nوالأهم إنك تقدر تحلل الموضوعات الرائجة، وتدرس المنافسين، وتختار أفكارًا عندها فرص أفضل لجذب الجمهور. دي مساعدة ذكية، مش ضمان للانتشار.\n\n5\n00:00:33,931 --> 00:00:41,379\nهل تعتقد إن الذكاء الاصطناعي هيغير مستقبل صناعة المحتوى؟ اكتب رأيك في التعليقات، وتابعنا علشان تشوف التجربة كاملة!\n",
+  "asset_requirements": {
+    "voiceover": "Place the recorded narration at narration.mp3 or narration.wav in this project folder. Record the five narration paragraphs in order, with short pauses.",
+    "scene_media": "Place five portrait JPG/PNG/WEBP images in media/ using the exact filenames scene_01.jpg through scene_05.jpg. Each image should be 9:16 or crop-safe.",
+    "rights": "Use original generated images, creator-owned assets, public-domain assets, or properly licensed media. Do not use third-party logos or copyrighted footage without permission."
+  },
+  "local_rendering": {
+    "required": true,
+    "tool": "FFmpeg",
+    "ready_to_render": false,
+    "reason": "Five scene images and a voiceover recording still need to be added locally."
+  },
+  "notice": "Production blueprint only; no images, audio, MP4, upload, or publication are included. Review Arabic timing and captions after recording."
+}
