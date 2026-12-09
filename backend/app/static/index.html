@@ -227,7 +227,7 @@
       <article class="panel" id="socialPublishingPanel">
         <h2>ربط حسابات التواصل والنشر</h2>
         <p class="muted">لوحة حالة تجهيز الربط الرسمي. لن يتم الاتصال أو النشر قبل إكمال OAuth وموافقتك الصريحة على كل منشور.</p>
-        <div class="actions"><button type="button" class="primary" id="connectTikTokButton">ربط TikTok</button><button type="button" class="primary" id="connectInstagramButton">ربط Instagram</button><button type="button" class="secondary" id="refreshSocialStatusButton">تحديث حالة الربط</button></div>
+        <div class="actions"><button type="button" class="primary" id="connectYouTubeButton">ربط قناة YouTube</button><button type="button" class="primary" id="connectTikTokButton">ربط TikTok</button><button type="button" class="primary" id="connectInstagramButton">ربط Instagram</button><button type="button" class="secondary" id="refreshSocialStatusButton">تحديث حالة الربط</button></div>
         <div id="socialStatusResult" class="result" aria-live="polite">جارٍ تحميل حالة الربط...</div>
         <p class="muted">المطلوب لاحقًا: بيانات تطبيق المطوّر الرسمية لكل منصة، إضافة عناوين الرجوع المعروضة إلى إعدادات التطبيق، ثم إكمال OAuth ومراجعة صلاحيات النشر لدى المنصة.</p>
       </article>
@@ -552,6 +552,36 @@ function renderSceneImageCards(manifest){
    }
   })
   .catch(()=>{providerNotice.textContent="تعذر التحقق من مولّد الفيديو. أعد تحميل تجهيز المشاهد لاحقًا.";videoButtons.forEach(button=>{button.disabled=true;});});
+}
+
+
+document.getElementById("connectYouTubeButton").addEventListener("click",()=>{
+  window.location.href="/api/v1/social/youtube/connect";
+});
+async function refreshYouTubeConnectionStatus(){
+  const box=document.getElementById("socialStatusResult");
+  try{
+    const response=await fetch("/api/v1/social/youtube/status");
+    const data=await response.json();
+    const lines=[
+      "YouTube: "+(data.connected?"متصل بالقناة":"غير متصل"),
+      "بيانات Google OAuth: "+(data.configured?"موجودة على الخادم":"لم تُضف بعد"),
+      "عنوان الرجوع (Redirect URI): "+(data.redirect_uri||"غير متاح"),
+      "الصلاحية الحالية: قراءة بيانات القناة فقط؛ الرفع غير مفعّل."
+    ];
+    box.textContent=lines.join("\\n");
+    const button=document.getElementById("connectYouTubeButton");
+    button.disabled=!data.configured||data.connected;
+    button.textContent=data.connected?"قناة YouTube متصلة":"ربط قناة YouTube";
+  }catch(error){
+    box.textContent="تعذر قراءة حالة ربط YouTube: "+error.message;
+  }
+}
+document.getElementById("refreshSocialStatusButton").addEventListener("click",refreshYouTubeConnectionStatus);
+refreshYouTubeConnectionStatus();
+if(new URLSearchParams(window.location.search).get("youtube_connected")==="1"){
+  document.getElementById("socialStatusResult").textContent="تم ربط قناة YouTube. جارٍ تحديث الحالة...";
+  refreshYouTubeConnectionStatus();
 }
 
 </script>
