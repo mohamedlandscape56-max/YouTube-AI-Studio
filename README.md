@@ -13,17 +13,35 @@ YouTube AI Studio helps creators discover promising topics, research them respon
 - Channel type: Mixed / multi-topic.
 - Discovery: Global topic discovery with Arabic/English handling.
 - Publishing: Private or unlisted by default; public publishing requires creator approval.
+- **Free-first:** the core project must be usable locally without a paid cloud account, billing profile, or mandatory commercial AI subscription.
+
+## Free-first operating model
+
+Paid services are optional integrations, not startup requirements.
+
+| Capability | Default path | Optional upgrade |
+|---|---|---|
+| API | Run FastAPI locally | Hosted API |
+| Database | SQLite for local development | PostgreSQL for production |
+| Media files | Local filesystem | S3-compatible / cloud storage |
+| Video rendering | Local FFmpeg | Managed rendering |
+| Background work | Local task execution | Redis + Celery |
+| Language models | Replaceable adapter; local model where supported | Hosted model APIs |
+| Narration | Pluggable local or free-tier TTS | Paid TTS |
+| Trend data | Permitted public sources and user research | Optional API integrations |
+
+Free tiers and local models may have quotas, hardware, licensing, rate-limit, or terms-of-service constraints. The app must report limitations clearly and must not bypass access controls or prohibited scraping.
 
 ## Implemented backend capabilities
 
 - FastAPI service with health and interactive API documentation.
-- Explainable Viral Opportunity Score (0–100) with component weights.
+- Explainable Viral Opportunity Score (0–100).
 - Trend-source registry and provider readiness endpoint.
-- YouTube Data API v3 adapter for searching videos and retrieving available public view, like, and comment counts.
-- Source URLs and collection/publication timestamps on observations.
+- Optional YouTube Data API v3 adapter for video search and available public statistics.
+- Source URLs and collection/publication timestamps.
 - Unit tests and GitHub Actions backend test workflow.
 
-The YouTube adapter requires a server-side `YOUTUBE_API_KEY`. See [docs/TREND_SOURCES.md](docs/TREND_SOURCES.md) for setup and interpretation limits.
+The YouTube adapter requires a server-side YOUTUBE_API_KEY, but the core API starts without it. Google may require billing setup for some Cloud services or projects; do not enable paid services unless explicitly chosen. See [docs/TREND_SOURCES.md](docs/TREND_SOURCES.md).
 
 ## Planned modules
 
@@ -36,29 +54,25 @@ The YouTube adapter requires a server-side `YOUTUBE_API_KEY`. See [docs/TREND_SO
 
 ## Architecture direction
 
-- Frontend: Next.js
-- Backend: Python + FastAPI
-- Database: PostgreSQL
-- Background jobs: Redis + Celery
-- Video processing: FFmpeg
-- YouTube integration: YouTube Data API v3 + Google OAuth
+- Frontend: Next.js (planned).
+- Backend: Python + FastAPI.
+- Local persistence: SQLite first; PostgreSQL optional.
+- Background jobs: local execution first; Redis + Celery optional.
+- Video processing and storage: local FFmpeg and local files first.
+- AI / TTS: replaceable provider adapters, with local options where practical.
+- YouTube integration: optional YouTube Data API v3 + Google OAuth.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/TREND_SOURCES.md](docs/TREND_SOURCES.md).
 
 ## Local backend quick start
 
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
+1. Enter the backend directory.
+2. Create and activate a Python virtual environment.
+3. Install dependencies from requirements.txt.
+4. Run: uvicorn app.main:app --reload
+5. Open http://127.0.0.1:8000/docs
 
-API docs: `http://127.0.0.1:8000/docs`
-
-To enable YouTube search, set `YOUTUBE_API_KEY` in the backend process environment. Never commit credentials.
+The API starts without a YouTube API key. Live YouTube search reports an unconfigured provider until YOUTUBE_API_KEY is set in the backend environment. Never commit credentials.
 
 ## Trust and safety
 
@@ -68,6 +82,8 @@ To enable YouTube search, set `YOUTUBE_API_KEY` in the backend process environme
 - Use only licensed, public-domain, or creator-owned media.
 - Never publish publicly without explicit user approval.
 - Keep API keys, OAuth secrets, and tokens out of Git.
+- Do not make paid cloud services mandatory for local development.
+- Respect source rate limits, licenses, and terms of service.
 
 ## License
 
