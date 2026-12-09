@@ -141,3 +141,18 @@ def test_social_tokens_are_encrypted_at_rest(monkeypatch, tmp_path):
         raw = db.execute("SELECT encrypted_payload FROM social_tokens WHERE provider='tiktok'").fetchone()[0]
     assert b"secret-token-value" not in raw
     assert social_oauth.connected_providers() == ["tiktok"]
+
+
+def test_social_redirect_uri_uses_render_external_url_when_public_base_is_not_set(monkeypatch):
+    from app.main import _social_redirect_uri
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://youtube-ai-studio-example.onrender.com/")
+    assert _social_redirect_uri("tiktok") == "https://youtube-ai-studio-example.onrender.com/api/v1/social/tiktok/callback"
+
+
+def test_social_redirect_uri_uses_render_hostname_fallback(monkeypatch):
+    from app.main import _social_redirect_uri
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+    monkeypatch.delenv("RENDER_EXTERNAL_URL", raising=False)
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "youtube-ai-studio-example.onrender.com")
+    assert _social_redirect_uri("tiktok") == "https://youtube-ai-studio-example.onrender.com/api/v1/social/tiktok/callback"
