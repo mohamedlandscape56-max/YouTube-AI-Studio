@@ -14,6 +14,7 @@ from app.ai_provider import (
 )
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
+from app.production import ProductionPrepareRequest, prepare_production
 
 from app.content import (
     IdeaRequest,
@@ -326,6 +327,16 @@ async def create_content_strategy(payload: ContentStrategyRequest) -> dict:
             "No performance or virality is guaranteed."
         ),
     }
+
+
+@app.post("/api/v1/production/prepare", tags=["video-production"], summary="Prepare scenes and subtitles for local video rendering")
+async def prepare_video_production(payload: ProductionPrepareRequest) -> dict:
+    """Turn an approved script into a scene manifest and SRT captions."""
+    try:
+        return prepare_production(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
 
 
 class AIDraftRequest(BaseModel):
