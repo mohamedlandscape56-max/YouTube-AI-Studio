@@ -138,6 +138,13 @@
           <button class="primary" type="submit">تحليل القنوات ومقارنتها</button>
         </form>
         <div id="competitorResult" class="result" aria-live="polite"></div>
+        <hr>
+        <h3>تحليل أحدث فيديوهات المنافسين</h3>
+        <p class="muted">يجلب حتى 20 فيديو حديثًا لكل قناة، ويحسب متوسط المشاهدات ومعدل التفاعل من البيانات العامة المتاحة.</p>
+        <label for="competitorVideoLimit">عدد الفيديوهات لكل قناة</label>
+        <select id="competitorVideoLimit"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+        <button class="primary" id="competitorVideosButton" type="button">حلّل أحدث الفيديوهات</button>
+        <div id="competitorVideosResult" class="result" aria-live="polite"></div>
       </article>
     </section>
     <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
@@ -203,6 +210,17 @@ document.getElementById("competitorForm").addEventListener("submit", async e => 
   box.textContent=t("working");
   try {
     const r=await fetch("/api/v1/competitors/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel_ids:ids})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.detail||"HTTP "+r.status);
+    box.textContent=JSON.stringify(data,null,2);
+  } catch(err) { box.textContent=err.message; }
+});
+document.getElementById("competitorVideosButton").addEventListener("click", async () => {
+  const box=document.getElementById("competitorVideosResult");
+  const ids=document.getElementById("competitorIds").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  box.textContent=t("working");
+  try {
+    const r=await fetch("/api/v1/competitors/videos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel_ids:ids,max_videos_per_channel:Number(document.getElementById("competitorVideoLimit").value)})});
     const data=await r.json();
     if(!r.ok) throw new Error(data.detail||"HTTP "+r.status);
     box.textContent=JSON.stringify(data,null,2);
