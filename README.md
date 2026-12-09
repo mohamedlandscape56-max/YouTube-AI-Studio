@@ -64,6 +64,24 @@ The YouTube adapter requires a server-side YOUTUBE_API_KEY, but the core API sta
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/TREND_SOURCES.md](docs/TREND_SOURCES.md).
 
+## Local video rendering with FFmpeg
+
+The production planner returns a JSON manifest and SRT captions. To create an MP4 locally:
+
+1. Install FFmpeg and make sure the `ffmpeg` command is available in your terminal.
+2. Save the JSON response from `POST /api/v1/production/prepare` as `production.json` inside a project folder.
+3. Create a `media` folder beside that JSON file. Add one image or video per scene, matching each scene's `asset_filename`. Supported files: JPG, JPEG, PNG, WEBP, MP4, MOV, MKV, and WEBM. You may edit the filename in the JSON to match your chosen asset.
+4. Optionally add a narration audio file such as `narration.wav` or `narration.mp3`.
+5. From the `backend` directory, run:
+
+```bash
+python render_video.py --manifest ../my-video/production.json --project-dir ../my-video --output ../my-video/output.mp4 --voiceover ../my-video/narration.mp3
+```
+
+Omit `--voiceover` to create a silent video. The renderer creates an SRT sidecar file when captions are present. It scales and crops media to the selected 9:16 or 16:9 profile, then joins the scenes using H.264/AAC. Rendering speed depends on the computer and source media. Arabic captions are provided as a separate UTF-8 SRT file; review their timing and display in your video editor before publishing.
+
+The renderer accepts only media files inside the project folder, does not download external assets, and never uploads or publishes videos. Use creator-owned, public-domain, or properly licensed media. Keep a backup of your source assets.
+
 ## Local backend quick start
 
 1. Enter the backend directory.
