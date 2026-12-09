@@ -201,6 +201,7 @@
           <button class="primary" id="productionButton" type="submit">جهّز مشاهد الفيديو والترجمة</button>
         </form>
         <div id="productionResult" class="result" aria-live="polite"></div>
+        <button type="button" id="downloadManifestButton" class="secondary" hidden>تنزيل ملف المشروع JSON</button>
         <button type="button" id="copySrtButton" class="secondary" hidden>نسخ ملف الترجمة SRT</button>
       </article>
     </section>
@@ -297,18 +298,25 @@ document.getElementById("strategyForm").addEventListener("submit",async e=>{
 });
 
 let latestProductionSrt="";
+let latestProductionManifest=null;
 document.getElementById("productionForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const button=document.getElementById("productionButton"),box=document.getElementById("productionResult"),copy=document.getElementById("copySrtButton");
- button.disabled=true;copy.hidden=true;box.textContent=t("working");
+ const button=document.getElementById("productionButton"),box=document.getElementById("productionResult"),copy=document.getElementById("copySrtButton"),download=document.getElementById("downloadManifestButton");
+ button.disabled=true;copy.hidden=true;download.hidden=true;box.textContent=t("working");
  const payload={title:document.getElementById("productionTitle").value.trim(),script:document.getElementById("productionScript").value,language:document.getElementById("productionLanguage").value,format:document.getElementById("productionFormat").value,words_per_minute:Number(document.getElementById("productionWpm").value)};
  try{
   const r=await fetch("/api/v1/production/prepare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);
-  latestProductionSrt=data.captions_srt;copy.hidden=false;
+  latestProductionSrt=data.captions_srt;latestProductionManifest=data;copy.hidden=false;download.hidden=false;
   box.textContent=JSON.stringify(data,null,2);
  }catch(err){box.textContent=err.message;}
  finally{button.disabled=false;}
+});
+document.getElementById("downloadManifestButton").addEventListener("click",()=>{
+ if(!latestProductionManifest)return;
+ const blob=new Blob([JSON.stringify(latestProductionManifest,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="production.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
 document.getElementById("copySrtButton").addEventListener("click",()=>{
  if(latestProductionSrt){navigator.clipboard.writeText(latestProductionSrt).then(()=>{document.getElementById("productionResult").textContent+="\\n\\nتم نسخ ملف SRT.";}).catch(()=>{document.getElementById("productionResult").textContent+="\\n\\nتعذر النسخ تلقائيًا؛ انسخ captions_srt من النتيجة.";});}
