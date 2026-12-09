@@ -186,6 +186,24 @@
         <div id="strategyResult" class="result" aria-live="polite"></div>
       </article>
     </section>
+    <section class="grid" aria-label="Automated Video Production Engine">
+      <article class="card wide">
+        <h2>Automated Video Production Engine</h2>
+        <p class="muted">حوّل السكريبت المعتمد إلى مشاهد منظمة وملف ترجمة SRT وخطة تجهيز للفيديو. هذه المرحلة تجهّز المشروع ولا تقوم برندر الفيديو أو نشره على الإنترنت.</p>
+        <form id="productionForm">
+          <div class="field"><label for="productionTitle">عنوان الفيديو</label><input id="productionTitle" required minlength="2" maxlength="180" placeholder="عنوان الفيديو"></div>
+          <div class="field"><label for="productionScript">السكريبت الكامل</label><textarea id="productionScript" rows="7" required minlength="20" maxlength="30000" placeholder="ألصق السكريبت هنا، وافصل بين الفقرات بسطر فارغ لتقسيم المشاهد..."></textarea></div>
+          <div class="form-row">
+            <div class="field"><label for="productionLanguage">اللغة</label><select id="productionLanguage"><option value="ar">العربية</option><option value="en">English</option></select></div>
+            <div class="field"><label for="productionFormat">نوع الفيديو</label><select id="productionFormat"><option value="shorts">Shorts عمودي 9:16</option><option value="long_form">Long-form أفقي 16:9</option></select></div>
+            <div class="field"><label for="productionWpm">سرعة التعليق الصوتي (كلمة/دقيقة)</label><input id="productionWpm" type="number" min="80" max="220" value="145"></div>
+          </div>
+          <button class="primary" id="productionButton" type="submit">جهّز مشاهد الفيديو والترجمة</button>
+        </form>
+        <div id="productionResult" class="result" aria-live="polite"></div>
+        <button type="button" id="copySrtButton" class="secondary" hidden>نسخ ملف الترجمة SRT</button>
+      </article>
+    </section>
     <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
   </main>
 <script>
@@ -276,6 +294,24 @@ document.getElementById("strategyForm").addEventListener("submit",async e=>{
   box.textContent=data.strategy+"\n\n"+data.notice;
  }catch(err){box.textContent=err.message;}
  finally{button.disabled=false;}
+});
+
+let latestProductionSrt="";
+document.getElementById("productionForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=document.getElementById("productionButton"),box=document.getElementById("productionResult"),copy=document.getElementById("copySrtButton");
+ button.disabled=true;copy.hidden=true;box.textContent=t("working");
+ const payload={title:document.getElementById("productionTitle").value.trim(),script:document.getElementById("productionScript").value,language:document.getElementById("productionLanguage").value,format:document.getElementById("productionFormat").value,words_per_minute:Number(document.getElementById("productionWpm").value)};
+ try{
+  const r=await fetch("/api/v1/production/prepare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);
+  latestProductionSrt=data.captions_srt;copy.hidden=false;
+  box.textContent=JSON.stringify(data,null,2);
+ }catch(err){box.textContent=err.message;}
+ finally{button.disabled=false;}
+});
+document.getElementById("copySrtButton").addEventListener("click",()=>{
+ if(latestProductionSrt){navigator.clipboard.writeText(latestProductionSrt).then(()=>{document.getElementById("productionResult").textContent+="\\n\\nتم نسخ ملف SRT.";}).catch(()=>{document.getElementById("productionResult").textContent+="\\n\\nتعذر النسخ تلقائيًا؛ انسخ captions_srt من النتيجة.";});}
 });
 refreshAIStatus();
 document.getElementById("competitorForm").addEventListener("submit", async e => {
