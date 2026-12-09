@@ -118,3 +118,25 @@ def test_social_status_reports_configured_credentials_without_exposing_them(monk
     assert body["tiktok"]["redirect_uri"] == "https://studio.example/api/v1/social/tiktok/callback"
     assert body["instagram"]["redirect_uri"] == "https://studio.example/api/v1/social/instagram/callback"
     assert "do-not-return-this" not in str(body)
+
+
+def test_social_oauth_state_is_one_time_and_provider_bound(monkeypatch, tmp_path):
+    from app import social_oauth
+    monkeypatch.setenv("SOCIAL_OAUTH_STATE_SECRET", "x" * 48)
+    monkeypatch.setenv("SOCIAL_TOKEN_DB_PATH", str(tmp_path / "tokens.db"))
+    state = social_oauth.create_state("tiktok")
+    assert social_oauth.consume_state(state, "instagram") is False
+    assert social_oauth.consume_state(state, "tiktok") is True
+    assert social_oauth.consume_state(state, "tiktok") is False
+
+
+def test_social_tokens_are_encrypted_at_rest(monkeypatch, tmp_path):
+    from app import social_oauth
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("SOCIAL_TOKEN_DB_PATH", str(tmp_path / "tokens.db"))
+    monkeypatch.setenv("SOCIAL_TOKEN_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    social_oauth.save_tokens("tiktok", {"access_token": "secret-token-value"})
+    with social_oauth._connect() as db:
+        raw = db.execute("SELECT encrypted_payload FROM social_tokens WHERE provider='tiktok'").fetchone()[0]
+    assert b"secret-token-value" not in raw
+    assert social_oauth.connected_providers() == ["tiktok"]
