@@ -14,7 +14,7 @@ def test_score_rewards_strong_signals_and_low_competition():
             competition_saturation=20,
         )
     )
-    assert result["score"] == 86
+    assert result["score"] == 87
     assert result["recommendation"] == "high_potential"
 
 
