@@ -199,6 +199,13 @@
             <div class="field"><label for="productionWpm">سرعة التعليق الصوتي (كلمة/دقيقة)</label><input id="productionWpm" type="number" min="80" max="220" value="145"></div>
           </div>
           <button class="primary" id="productionButton" type="submit">جهّز مشاهد الفيديو والترجمة</button>
+          <div class="form-row" style="margin-top:12px">
+            <div class="field"><label for="voiceChoice">صوت التعليق</label><select id="voiceChoice"><option value="ar-EG-SalmaNeural">مصري – صوت نسائي</option><option value="ar-EG-ShakirNeural">مصري – صوت رجالي</option></select></div>
+            <div class="field"><label for="voiceRate">سرعة الصوت</label><select id="voiceRate"><option value="-10%">أبطأ قليلًا</option><option value="+0%" selected>طبيعي</option><option value="+10%">أسرع قليلًا</option></select></div>
+          </div>
+          <button type="button" class="secondary" id="generateVoiceButton">أنشئ التعليق الصوتي MP3</button>
+          <audio id="voicePreview" controls style="display:none;width:100%;margin-top:12px"></audio>
+          <p class="muted">يتطلب اتصال الخادم بالإنترنت. تتم معالجة النص عبر خدمة تحويل النص إلى كلام من Microsoft Edge؛ لا تضع معلومات سرية في النص.</p>
         </form>
         <div id="productionResult" class="result" aria-live="polite"></div>
         <button type="button" id="downloadManifestButton" class="secondary" hidden>تنزيل ملف المشروع JSON</button>
@@ -345,6 +352,33 @@ document.getElementById("competitorVideosButton").addEventListener("click", asyn
     box.textContent=JSON.stringify(data,null,2);
   } catch(err) { box.textContent=err.message; }
 });
+
+ document.getElementById("productionLanguage").addEventListener("change",e=>{
+   const voice=document.getElementById("voiceChoice");
+   voice.innerHTML=e.target.value==="ar"
+    ? '<option value="ar-EG-SalmaNeural">مصري – صوت نسائي</option><option value="ar-EG-ShakirNeural">مصري – صوت رجالي</option>'
+    : '<option value="en-US-JennyNeural">English – Female</option><option value="en-US-GuyNeural">English – Male</option>';
+ });
+ document.getElementById("generateVoiceButton").addEventListener("click",async()=>{
+   const button=document.getElementById("generateVoiceButton");
+   const box=document.getElementById("productionResult");
+   const script=document.getElementById("productionScript").value.trim();
+   if(script.length<5){box.textContent="أدخل السكريبت أولًا لإنشاء التعليق الصوتي.";return;}
+   button.disabled=true;button.textContent="جارٍ إنشاء التعليق الصوتي...";
+   try{
+     const response=await fetch("/api/v1/production/voiceover",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+       script,language:document.getElementById("productionLanguage").value,
+       voice:document.getElementById("voiceChoice").value,rate:document.getElementById("voiceRate").value
+     })});
+     if(!response.ok){let detail="تعذر إنشاء الصوت";try{detail=(await response.json()).detail||detail}catch{}throw new Error(detail);}
+     const blob=await response.blob(),url=URL.createObjectURL(blob);
+     const audio=document.getElementById("voicePreview");audio.src=url;audio.style.display="block";audio.load();
+     const a=document.createElement("a");a.href=url;a.download="narration.mp3";document.body.appendChild(a);a.click();a.remove();
+     box.textContent="تم إنشاء التعليق الصوتي MP3 وتنزيله. استمع إليه من مشغل الصوت قبل استخدامه في المونتاج.";
+   }catch(error){box.textContent="خطأ: "+error.message;}
+   finally{button.disabled=false;button.textContent="أنشئ التعليق الصوتي MP3";}
+ });
+
 </script>
 </body>
 </html>
