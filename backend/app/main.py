@@ -6,7 +6,10 @@ import os
 import httpx
 
 from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, RedirectResponse
+from urllib.parse import urlencode
+
+from app.social_oauth import create_state, consume_state, save_tokens, connected_providers, delete_tokens
 from pydantic import BaseModel, Field
 
 from app.ai_provider import (
@@ -121,6 +124,104 @@ async def search_youtube_trends(
 
 
 
+def _social_redirect_uri(provider: str) -> str:
+    base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    if not base.startswith("https://"):
+        raise HTTPException(status_code=503, detail="Set PUBLIC_BASE_URL to your public HTTPS application URL.")
+    return f"{base}/api/v1/social/{provider}/callback"
+
+
+@app.get("/api/v1/social/{provider}/connect", tags=["social-publishing"])
+async def start_social_oauth(provider: str):
+    if provider not in {"tiktok", "instagram"}:
+        raise HTTPException(status_code=404, detail="Unsupported social provider.")
+    redirect_uri = _social_redirect_uri(provider)
+    try:
+        state = create_state(provider)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    if provider == "tiktok":
+        client_key = os.getenv("TIKTOK_CLIENT_KEY")
+        if not client_key or not os.getenv("TIKTOK_CLIENT_SECRET"):
+            raise HTTPException(status_code=503, detail="Set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET in server secrets.")
+        params = {"client_key": client_key, "response_type": "code", "scope": "user.info.basic,video.publish", "redirect_uri": redirect_uri, "state": state}
+        url = "https://www.tiktok.com/v2/auth/authorize/?" + urlencode(params)
+    else:
+        app_id = os.getenv("INSTAGRAM_APP_ID")
+        if not app_id or not os.getenv("INSTAGRAM_APP_SECRET"):
+            raise HTTPException(status_code=503, detail="Set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET in server secrets.")
+        params = {"client_id": app_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": "instagram_business_basic,instagram_business_content_publish", "state": state}
+        url = "https://www.instagram.com/oauth/authorize?" + urlencode(params)
+    return RedirectResponse(url=url, status_code=302)
+
+
+@app.get("/api/v1/social/tiktok/callback", tags=["social-publishing"])
+async def tiktok_oauth_callback(code: str | None = None, state: str | None = None, error: str | None = None):
+    if error:
+        raise HTTPException(status_code=400, detail="TikTok authorization was declined.")
+    if not code or not state or not consume_state(state, "tiktok"):
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used OAuth state.")
+    try:
+        redirect_uri = _social_redirect_uri("tiktok")
+        async with httpx.AsyncClient(timeout=20) as client:
+            response = await client.post("https://open.tiktokapis.com/v2/oauth/token/", data={
+                "client_key": os.getenv("TIKTOK_CLIENT_KEY"), "client_secret": os.getenv("TIKTOK_CLIENT_SECRET"),
+                "code": code, "grant_type": "authorization_code", "redirect_uri": redirect_uri,
+            }, headers={"Content-Type": "application/x-www-form-urlencoded"})
+        response.raise_for_status()
+        token_data = response.json()
+        if not token_data.get("access_token"):
+            raise HTTPException(status_code=502, detail="TikTok did not return an access token.")
+        save_tokens("tiktok", token_data)
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="TikTok token exchange failed. Check the developer app settings.") from None
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    return {"connected": True, "provider": "tiktok", "account_id": token_data.get("open_id"), "notice": "Account connected securely. No content was published."}
+
+
+@app.get("/api/v1/social/instagram/callback", tags=["social-publishing"])
+async def instagram_oauth_callback(code: str | None = None, state: str | None = None, error: str | None = None):
+    if error:
+        raise HTTPException(status_code=400, detail="Instagram authorization was declined.")
+    if not code or not state or not consume_state(state, "instagram"):
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already used OAuth state.")
+    try:
+        redirect_uri = _social_redirect_uri("instagram")
+        async with httpx.AsyncClient(timeout=20) as client:
+            response = await client.post("https://api.instagram.com/oauth/access_token", data={
+                "client_id": os.getenv("INSTAGRAM_APP_ID"), "client_secret": os.getenv("INSTAGRAM_APP_SECRET"),
+                "grant_type": "authorization_code", "redirect_uri": redirect_uri, "code": code,
+            })
+            response.raise_for_status()
+            token_data = response.json()
+            short_token = token_data.get("access_token")
+            if not short_token:
+                raise HTTPException(status_code=502, detail="Instagram did not return an access token.")
+            long_response = await client.get("https://graph.instagram.com/access_token", params={
+                "grant_type": "ig_exchange_token", "client_secret": os.getenv("INSTAGRAM_APP_SECRET"),
+                "access_token": short_token,
+            })
+            long_response.raise_for_status()
+            long_data = long_response.json()
+        if not long_data.get("access_token"):
+            raise HTTPException(status_code=502, detail="Instagram did not return a long-lived access token.")
+        save_tokens("instagram", {**token_data, **long_data})
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Instagram token exchange failed. Check the developer app settings.") from None
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    return {"connected": True, "provider": "instagram", "account_id": token_data.get("user_id"), "notice": "Account connected securely. No content was published."}
+
+
+@app.delete("/api/v1/social/{provider}/disconnect", tags=["social-publishing"])
+async def disconnect_social_account(provider: str):
+    if provider not in {"tiktok", "instagram"}:
+        raise HTTPException(status_code=404, detail="Unsupported social provider.")
+    delete_tokens(provider)
+    return {"disconnected": True, "provider": provider, "notice": "Stored tokens deleted. Provider-side revocation is not yet implemented."}
+
+
 @app.get("/api/v1/social/status", tags=["social-publishing"], summary="Report social publishing integration readiness without exposing credentials")
 async def social_integration_status() -> dict:
     """Report configuration only; this endpoint does not connect accounts or publish content."""
@@ -132,10 +233,11 @@ async def social_integration_status() -> dict:
         "approval_required": True,
         "tiktok": {
             "credentials_configured": tiktok_ready,
-            "oauth_implemented": False,
+            "oauth_implemented": True,
             "required_scope": "video.publish",
             "redirect_uri": f"{public_base_url}/api/v1/social/tiktok/callback" if public_base_url else None,
-            "status": "credentials_configured_oauth_pending" if tiktok_ready else "awaiting_developer_credentials",
+            "connected": "tiktok" in connected_providers(),
+            "status": "connected" if "tiktok" in connected_providers() else ("ready_to_connect" if tiktok_ready else "awaiting_developer_credentials"),
         },
         "instagram": {
             "credentials_configured": instagram_ready,
@@ -143,9 +245,10 @@ async def social_integration_status() -> dict:
             "required_scope": "instagram_business_content_publish",
             "redirect_uri": f"{public_base_url}/api/v1/social/instagram/callback" if public_base_url else None,
             "account_requirement": "Instagram professional account (Creator or Business)",
-            "status": "credentials_configured_oauth_pending" if instagram_ready else "awaiting_developer_credentials",
+            "connected": "instagram" in connected_providers(),
+            "status": "connected" if "instagram" in connected_providers() else ("ready_to_connect" if instagram_ready else "awaiting_developer_credentials"),
         },
-        "notice": "Readiness check only: OAuth, secure token storage, account connection, and publishing are not implemented yet. Never commit app secrets or account passwords.",
+        "notice": "OAuth and encrypted token storage are implemented. Publishing remains disabled and requires separate explicit approval. Use persistent storage for SOCIAL_TOKEN_DB_PATH and keep encryption keys in server secrets.",
     }
 
 
