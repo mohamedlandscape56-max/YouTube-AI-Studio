@@ -2,12 +2,17 @@ from fastapi import FastAPI
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 from app.viral.scoring import score_trend
+from app.viral.sources.registry import TrendSourceRegistry
+from app.viral.sources.unconfigured import UnconfiguredTrendSource
 
 app = FastAPI(
     title="YouTube AI Studio API",
     description="Bilingual YouTube trend intelligence and video production API.",
-    version="0.2.0",
+    version="0.3.0",
 )
+
+trend_sources = TrendSourceRegistry()
+trend_sources.register(UnconfiguredTrendSource())
 
 
 @app.get("/", tags=["system"])
@@ -22,6 +27,17 @@ async def root() -> dict[str, str]:
 @app.get("/health", tags=["system"])
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/v1/trends/sources", tags=["viral-intelligence"])
+async def list_trend_sources() -> dict:
+    """Report configured trend sources and whether they provide live data."""
+    sources = trend_sources.list_sources()
+    return {
+        "sources": sources,
+        "live_data_available": any(source["live"] for source in sources),
+        "notice": "No live trend provider is connected yet; no trend data is fabricated.",
+    }
 
 
 @app.post(
