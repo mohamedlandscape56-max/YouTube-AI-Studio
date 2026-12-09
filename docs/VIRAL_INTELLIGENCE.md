@@ -50,3 +50,18 @@ The score is a prioritization aid, not a forecast or guarantee of views. The API
 ## Next implementation step
 
 Add source adapters that gather permitted trend observations, preserve source URLs and timestamps, normalize metrics, and pass only evidence-backed values into this scoring endpoint.
+
+
+## Smart Content Opportunity Finder
+
+`POST /api/v1/opportunities/analyze` accepts 1–10 unique topic strings, language (`ar` or `en`), region, format, and an optional channel-specific audience-fit estimate (0–100).
+
+The endpoint performs a YouTube Data API search for each topic and returns a ranked list with public video URLs, collection timestamps, sample view counts, and available engagement rates. It reuses the explainable score model. Missing metrics remain unavailable rather than being represented as measured zeroes.
+
+Important limitations:
+
+- Search results are ordered by publication date. One snapshot cannot establish view velocity, CTR, audience retention, or virality.
+- The competition proxy is only the count of videos returned in that single search (up to 25); it is not total market competition or proof that a niche is easy to enter.
+- Audience fit is neutral (50) unless the operator supplies an estimate based on their own channel and audience.
+- The API key must remain server-side. Each topic causes a search and a statistics lookup, so quota use increases with topic count.
+- Without a configured YouTube key, the endpoint returns HTTP 503; it does not substitute fabricated live data.
