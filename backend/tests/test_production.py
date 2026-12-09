@@ -41,3 +41,17 @@ def test_production_prepare_validates_short_script():
         "format": "shorts",
     })
     assert response.status_code == 422
+
+
+def test_render_endpoint_requires_two_to_twelve_scene_images():
+    response = client.post(
+        "/api/v1/production/render",
+        data={"format": "shorts", "captions_srt": ""},
+    )
+    assert response.status_code == 422
+
+
+def test_render_endpoint_is_registered_with_multipart_contract():
+    schema = client.get("/openapi.json").json()
+    operation = schema["paths"]["/api/v1/production/render"]["post"]
+    assert operation["requestBody"]["content"]["multipart/form-data"]
