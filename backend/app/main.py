@@ -110,6 +110,47 @@ async def search_youtube_trends(
     }
 
 
+class CompetitorAnalysisRequest(BaseModel):
+    channel_ids: list[str] = Field(min_length=2, max_length=10)
+
+    @classmethod
+    def validate_channel_ids(cls, value):
+        return value
+
+
+@app.post("/api/v1/competitors/analyze", tags=["competitor-intelligence"], summary="Compare public YouTube channel statistics")
+async def analyze_competitor_channels(payload: CompetitorAnalysisRequest) -> dict:
+    """Compare public channel statistics; hidden or unavailable metrics remain null."""
+    import re
+    ids = payload.channel_ids
+    if len(set(ids)) != len(ids):
+        raise HTTPException(status_code=422, detail="Channel IDs must be unique.")
+    if any(not re.fullmatch(r"UC[a-zA-Z0-9_-]{22}", channel_id) for channel_id in ids):
+        raise HTTPException(status_code=422, detail="Each channel ID must be a valid YouTube channel ID.")
+    if not youtube_source.is_live:
+        raise HTTPException(status_code=503, detail="YouTube source is not configured. Set YOUTUBE_API_KEY on the server.")
+    try:
+        channels = await youtube_source.get_channels(ids)
+    except YouTubeDataAPIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+    returned_ids = {item["channel_id"] for item in channels}
+    missing_ids = [channel_id for channel_id in ids if channel_id not in returned_ids]
+    return {
+        "source": youtube_source.source_name,
+        "collected_at": datetime.now(timezone.utc).isoformat(),
+        "requested_count": len(ids),
+        "matched_count": len(channels),
+        "channels": channels,
+        "missing_channel_ids": missing_ids,
+        "comparison_notes": [
+            "Only public channel statistics returned by YouTube Data API are included.",
+            "Subscriber counts may be hidden; null means unavailable, not zero.",
+            "Channel totals are not directly comparable without considering channel age, upload frequency, topic, and audience size.",
+            "A single snapshot does not show growth rate or prove performance causation.",
+        ],
+    }
+
+
 @app.post(
     "/api/v1/trends/score",
     response_model=TrendScoreResponse,
