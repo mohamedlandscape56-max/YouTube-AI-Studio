@@ -71,3 +71,22 @@ def test_scene_image_endpoint_rejects_invalid_format():
         json={"prompt": "A cinematic city street at sunset", "format": "square"},
     )
     assert response.status_code == 422
+
+
+def test_video_provider_reports_unconfigured_without_comfyui(monkeypatch):
+    monkeypatch.delenv("COMFYUI_BASE_URL", raising=False)
+    monkeypatch.delenv("COMFYUI_WORKFLOW_JSON", raising=False)
+    response = client.get("/api/v1/production/video-provider")
+    assert response.status_code == 200
+    assert response.json()["configured"] is False
+
+
+def test_scene_video_returns_clear_setup_message_without_provider(monkeypatch):
+    monkeypatch.delenv("COMFYUI_BASE_URL", raising=False)
+    monkeypatch.delenv("COMFYUI_WORKFLOW_JSON", raising=False)
+    response = client.post(
+        "/api/v1/production/scene-video",
+        json={"prompt": "A cinematic street scene with moving traffic"},
+    )
+    assert response.status_code == 503
+    assert "ComfyUI" in response.json()["detail"]
