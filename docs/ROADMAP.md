@@ -4,14 +4,20 @@
 - [x] Define product scope and architecture.
 - [x] Establish repository documentation.
 - [x] Add backend API skeleton and health endpoint.
-- [x] Add unit tests for scoring and disconnected-source behavior.\n- [x] Add GitHub Actions continuous integration for backend tests.
+- [x] Add unit tests for scoring and provider mapping.
+- [x] Add GitHub Actions workflow for backend tests.
 - [ ] Add configuration validation and structured logging.
 
 ## Milestone 2 — Trend intelligence
 - [x] Define trend-source adapter interface.
-- [ ] Store trend candidates with source links and collection timestamps.\n- [x] Add source registry and explicit live-provider connection status.
-- [ ] Implement Arabic / English classification.
+- [x] Add source registry and provider readiness endpoint.
 - [x] Implement explainable Viral Opportunity Score (0–100).
+- [x] Implement first YouTube Data API v3 search adapter.
+- [x] Preserve public video statistics, source URLs, and timestamps.
+- [ ] Persist trend observations in PostgreSQL.
+- [ ] Implement Arabic / English topic classification.
+- [ ] Compare repeated observations to estimate momentum.
+- [ ] Add Google Trends or another permitted source after API and terms review.
 - [ ] Support daily scans and configurable refresh jobs.
 
 ## Milestone 3 — Research and scripts
