@@ -206,6 +206,11 @@
           <button type="button" class="secondary" id="generateVoiceButton">أنشئ التعليق الصوتي MP3</button>
           <audio id="voicePreview" controls style="display:none;width:100%;margin-top:12px"></audio>
           <div class="field" style="margin-top:14px"><label for="sceneImages">صور المشاهد بالترتيب (من 2 إلى 12 صورة)</label><input id="sceneImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+          <div class="field" style="margin-top:14px">
+            <label>توليد صور المشاهد تلقائيًا (اختياري)</label>
+            <p class="muted">بعد تجهيز السكريبت، يمكنك توليد صورة لكل مشهد. الخدمة المجانية تجريبية وقد تفرض انتظارًا أو حدودًا مؤقتة؛ يمكنك دائمًا رفع صورك بدلًا منها.</p>
+            <div id="sceneImageCards" class="grid"></div>
+          </div>
           <div class="field"><label for="renderNarration">ملف التعليق الصوتي MP3 أو WAV</label><input id="renderNarration" type="file" accept="audio/mpeg,audio/wav,audio/*"></div>
           <button type="button" class="primary" id="renderVideoButton">إنتاج الفيديو النهائي MP4</button>
           <video id="renderedVideoPreview" controls style="display:none;width:100%;max-height:420px;margin-top:14px"></video>
@@ -320,6 +325,7 @@ document.getElementById("productionForm").addEventListener("submit",async e=>{
   const r=await fetch("/api/v1/production/prepare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);
   latestProductionSrt=data.captions_srt;latestProductionManifest=data;copy.hidden=false;download.hidden=false;
+  renderSceneImageCards(data);
   box.textContent=JSON.stringify(data,null,2);
  }catch(err){box.textContent=err.message;}
  finally{button.disabled=false;}
@@ -410,6 +416,38 @@ document.getElementById("competitorVideosButton").addEventListener("click", asyn
    }catch(error){box.textContent="خطأ: "+error.message;}
    finally{button.disabled=false;button.textContent="إنتاج الفيديو النهائي MP4";}
  });
+
+
+function renderSceneImageCards(manifest){
+ const host=document.getElementById("sceneImageCards");
+ host.replaceChildren();
+ (manifest.scenes||[]).slice(0,12).forEach((scene,index)=>{
+  const card=document.createElement("div");card.className="panel";card.style.margin="10px 0";
+  const heading=document.createElement("strong");heading.textContent="المشهد "+(index+1);card.appendChild(heading);
+  const narration=document.createElement("p");narration.className="muted";narration.textContent=scene.narration;card.appendChild(narration);
+  const prompt=document.createElement("textarea");prompt.rows=3;prompt.value="Cinematic realistic documentary still, visually compelling composition, high detail. Illustrate this scene: "+scene.narration+". No text, no captions, no logos, no watermark.";prompt.setAttribute("aria-label","وصف صورة المشهد "+(index+1));card.appendChild(prompt);
+  const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="ولّد صورة هذا المشهد";card.appendChild(button);
+  const status=document.createElement("p");status.className="muted";status.setAttribute("aria-live","polite");card.appendChild(status);
+  const preview=document.createElement("img");preview.style.cssText="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin-top:8px";preview.alt="معاينة صورة المشهد "+(index+1);card.appendChild(preview);
+  button.addEventListener("click",async()=>{
+   const text=prompt.value.trim();if(text.length<8){status.textContent="اكتب وصفًا أطول للصورة.";return;}
+   button.disabled=true;status.textContent="جارٍ توليد الصورة؛ قد يستغرق الأمر بعض الوقت...";
+   try{
+    const response=await fetch("/api/v1/production/scene-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:text,format:document.getElementById("productionFormat").value,seed:index+1})});
+    if(!response.ok){let detail="تعذر توليد الصورة";try{detail=(await response.json()).detail||detail}catch{}throw new Error(detail);}
+    const blob=await response.blob(),ext=blob.type==="image/png"?"png":blob.type==="image/webp"?"webp":"jpg";
+    const file=new File([blob],"scene_"+String(index+1).padStart(2,"0")+"."+ext,{type:blob.type||"image/jpeg"});
+    const input=document.getElementById("sceneImages"),transfer=new DataTransfer();
+    Array.from(input.files||[]).filter(f=>f.name!==file.name).forEach(f=>transfer.items.add(f));
+    transfer.items.add(file);input.files=transfer.files;
+    preview.src=URL.createObjectURL(blob);preview.style.display="block";
+    status.textContent="تم توليد الصورة وإضافتها تلقائيًا إلى قائمة صور الفيديو.";
+   }catch(error){status.textContent=error.message;}
+   finally{button.disabled=false;}
+  });
+  host.appendChild(card);
+ });
+}
 
 </script>
 </body>
