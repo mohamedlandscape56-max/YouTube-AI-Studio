@@ -8,7 +8,7 @@ client = TestClient(app)
 def test_production_prepare_builds_scenes_srt_and_vertical_profile():
     response = client.post("/api/v1/production/prepare", json={
         "title": "A short guide",
-        "script": "First scene explains the problem. Second scene gives a useful solution.",
+        "script": "First scene explains the problem.\n\nSecond scene gives a useful solution.",
         "language": "en",
         "format": "shorts",
         "words_per_minute": 120,
