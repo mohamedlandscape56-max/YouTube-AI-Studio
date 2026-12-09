@@ -6,6 +6,15 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
+
+from app.content import (
+    IdeaRequest,
+    MetadataRequest,
+    ScriptRequest,
+    generate_ideas,
+    generate_metadata,
+    generate_script,
+)
 from app.viral.scoring import score_trend
 from app.viral.sources.registry import TrendSourceRegistry
 from app.viral.sources.youtube_data import (
@@ -109,3 +118,21 @@ async def calculate_trend_score(payload: TrendScoreRequest) -> dict:
         "format": payload.format,
         **result,
     }
+
+
+@app.post("/api/v1/content/ideas", tags=["content-studio"], summary="Generate editorial video ideas")
+async def create_content_ideas(payload: IdeaRequest) -> dict:
+    """Create clearly labeled brainstorming ideas; no live trend data is implied."""
+    return generate_ideas(payload)
+
+
+@app.post("/api/v1/content/script", tags=["content-studio"], summary="Draft a video script")
+async def create_content_script(payload: ScriptRequest) -> dict:
+    """Create an editable structured script draft."""
+    return generate_script(payload)
+
+
+@app.post("/api/v1/content/metadata", tags=["content-studio"], summary="Draft video metadata")
+async def create_content_metadata(payload: MetadataRequest) -> dict:
+    """Suggest editable titles, description, and keywords."""
+    return generate_metadata(payload)
