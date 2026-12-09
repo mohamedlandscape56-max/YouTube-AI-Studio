@@ -66,6 +66,15 @@ async def root() -> dict[str, str]:
     }
 
 
+@app.get("/tiktoknMNNSPuRjHYv3YvQDgJhsKhOASv1McJE", include_in_schema=False)
+async def tiktok_site_verification() -> Response:
+    """Serve the TikTok URL-prefix verification token at the site root."""
+    return Response(
+        content="tiktok-developers-site-verification=nMNNSPuRjHYv3YvQDgJhsKhOASv1McJE",
+        media_type="text/plain",
+    )
+
+
 @app.get("/studio", tags=["studio"], include_in_schema=False)
 async def studio() -> FileResponse:
     """Serve the bilingual starter dashboard."""
