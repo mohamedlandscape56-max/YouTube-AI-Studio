@@ -1,18 +1,25 @@
-from fastapi import FastAPI
+from dataclasses import asdict
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException, Query
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 from app.viral.scoring import score_trend
 from app.viral.sources.registry import TrendSourceRegistry
-from app.viral.sources.unconfigured import UnconfiguredTrendSource
+from app.viral.sources.youtube_data import (
+    YouTubeDataAPIError,
+    YouTubeDataAPISource,
+)
 
 app = FastAPI(
     title="YouTube AI Studio API",
     description="Bilingual YouTube trend intelligence and video production API.",
-    version="0.3.0",
+    version="0.4.0",
 )
 
 trend_sources = TrendSourceRegistry()
-trend_sources.register(UnconfiguredTrendSource())
+youtube_source = YouTubeDataAPISource()
+trend_sources.register(youtube_source)
 
 
 @app.get("/", tags=["system"])
@@ -36,7 +43,42 @@ async def list_trend_sources() -> dict:
     return {
         "sources": sources,
         "live_data_available": any(source["live"] for source in sources),
-        "notice": "No live trend provider is connected yet; no trend data is fabricated.",
+        "notice": (
+            "YouTube live search requires YOUTUBE_API_KEY. "
+            "A configured key indicates readiness, not proof of trend momentum."
+        ),
+    }
+
+
+@app.get("/api/v1/trends/youtube/search", tags=["viral-intelligence"])
+async def search_youtube_trends(
+    q: str = Query(min_length=2, max_length=160),
+    language: str = Query(default="en", pattern="^(ar|en)$"),
+    region: str = Query(default="global", min_length=2, max_length=80),
+) -> dict:
+    """Search recent YouTube videos and return attributable public statistics."""
+    if not youtube_source.is_live:
+        raise HTTPException(
+            status_code=503,
+            detail="YouTube source is not configured. Set YOUTUBE_API_KEY on the server.",
+        )
+    try:
+        observations = await youtube_source.search(q, language, region)
+    except YouTubeDataAPIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+
+    return {
+        "query": q,
+        "language": language,
+        "region": region,
+        "source": youtube_source.source_name,
+        "collected_at": datetime.now(timezone.utc).isoformat(),
+        "observation_count": len(observations),
+        "videos": [asdict(item) for item in observations],
+        "notice": (
+            "These are public statistics for videos returned by YouTube search. "
+            "A single search snapshot does not establish growth velocity or virality."
+        ),
     }
 
 
