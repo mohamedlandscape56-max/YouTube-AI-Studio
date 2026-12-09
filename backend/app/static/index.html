@@ -147,6 +147,23 @@
         <div id="competitorVideosResult" class="result" aria-live="polite"></div>
       </article>
     </section>
+    <section class="grid" aria-label="Smart content opportunity finder">
+      <article class="card wide">
+        <h2>Smart Content Opportunity Finder</h2>
+        <p class="muted">رتّب حتى 10 موضوعات بناءً على نتائج بحث YouTube العامة. لا يضمن التقييم المشاهدات أو الانتشار، ويحتاج إلى إعداد YOUTUBE_API_KEY على الخادم.</p>
+        <form id="opportunityForm">
+          <div class="field"><label for="opportunityTopics">الموضوعات (موضوع واحد في كل سطر)</label><textarea id="opportunityTopics" rows="4" maxlength="1600" placeholder="أدوات الذكاء الاصطناعي&#10;أفكار مشاريع صغيرة&#10;تعلم اللغة الإنجليزية" required></textarea></div>
+          <div class="form-row">
+            <div class="field"><label for="opportunityLanguage">Language / اللغة</label><select id="opportunityLanguage"><option value="ar">العربية</option><option value="en">English</option></select></div>
+            <div class="field"><label for="opportunityRegion">Region / المنطقة</label><input id="opportunityRegion" value="global" maxlength="80"></div>
+            <div class="field"><label for="opportunityFormat">Video format / شكل الفيديو</label><select id="opportunityFormat"><option value="both">Both</option><option value="shorts">Shorts</option><option value="long_form">Long-form</option></select></div>
+          </div>
+          <div class="field"><label for="opportunityAudienceFit">ملاءمة الموضوع لجمهور قناتك (0–100) — الافتراضي 50</label><input id="opportunityAudienceFit" type="number" min="0" max="100" value="50"></div>
+          <button class="primary" id="opportunityButton" type="submit">حلّل ورتّب فرص المحتوى</button>
+        </form>
+        <div id="opportunityResult" class="result" aria-live="polite"></div>
+      </article>
+    </section>
     <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
   </main>
 <script>
@@ -201,6 +218,21 @@ document.getElementById("aiDraftForm").addEventListener("submit",async e=>{
  try{const r=await fetch("/api/v1/content/ai-draft",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);box.textContent=data.draft+"\n\n"+data.notice;}
  catch(err){box.textContent=err.message;}
  finally{button.disabled=false;}
+});
+document.getElementById("opportunityForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const button=document.getElementById("opportunityButton");
+  const box=document.getElementById("opportunityResult");
+  const topics=document.getElementById("opportunityTopics").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(topics.length<1 || topics.length>10){box.textContent="أدخل من موضوع إلى 10 موضوعات.";return;}
+  button.disabled=true;box.textContent=t("working");
+  const payload={topics,language:document.getElementById("opportunityLanguage").value,region:document.getElementById("opportunityRegion").value.trim()||"global",format:document.getElementById("opportunityFormat").value,audience_fit:Number(document.getElementById("opportunityAudienceFit").value)};
+  try{
+    const r=await fetch("/api/v1/opportunities/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);
+    box.textContent=JSON.stringify(data,null,2);
+  }catch(err){box.textContent=err.message;}
+  finally{button.disabled=false;}
 });
 refreshAIStatus();
 document.getElementById("competitorForm").addEventListener("submit", async e => {
