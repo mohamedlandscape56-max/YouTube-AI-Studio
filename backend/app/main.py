@@ -24,6 +24,7 @@ from app.content import (
     generate_script,
 )
 from app.viral.scoring import score_trend
+from app.viral.opportunities import analyze_topic
 from app.viral.sources.registry import TrendSourceRegistry
 from app.viral.sources.youtube_data import (
     YouTubeDataAPIError,
@@ -182,6 +183,50 @@ async def analyze_competitor_channels(payload: CompetitorAnalysisRequest) -> dic
             "Subscriber counts may be hidden; null means unavailable, not zero.",
             "Channel totals are not directly comparable without considering channel age, upload frequency, topic, and audience size.",
             "A single snapshot does not show growth rate or prove performance causation.",
+        ],
+    }
+
+
+class OpportunityAnalysisRequest(BaseModel):
+    topics: list[str] = Field(min_length=1, max_length=10)
+    language: str = Field(default="ar", pattern="^(ar|en)$")
+    region: str = Field(default="global", min_length=2, max_length=80)
+    format: str = Field(default="both", pattern="^(shorts|long_form|both)$")
+    audience_fit: float = Field(default=50, ge=0, le=100)
+
+
+@app.post("/api/v1/opportunities/analyze", tags=["content-opportunities"], summary="Rank topic opportunities using public YouTube evidence")
+async def analyze_content_opportunities(payload: OpportunityAnalysisRequest) -> dict:
+    """Rank candidate topics from attributable public search snapshots."""
+    topics = [topic.strip() for topic in payload.topics]
+    if any(len(topic) < 2 or len(topic) > 160 for topic in topics):
+        raise HTTPException(status_code=422, detail="Each topic must contain 2 to 160 characters.")
+    if len({topic.casefold() for topic in topics}) != len(topics):
+        raise HTTPException(status_code=422, detail="Topics must be unique.")
+    if not youtube_source.is_live:
+        raise HTTPException(status_code=503, detail="YouTube source is not configured. Set YOUTUBE_API_KEY on the server.")
+    results = []
+    for topic in topics:
+        try:
+            observations = await youtube_source.search(topic, payload.language, payload.region)
+        except YouTubeDataAPIError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from None
+        results.append(analyze_topic(
+            topic, observations, payload.language, payload.region,
+            payload.format, payload.audience_fit,
+        ))
+    results.sort(key=lambda item: item["score"], reverse=True)
+    return {
+        "source": youtube_source.source_name,
+        "collected_at": datetime.now(timezone.utc).isoformat(),
+        "ranked_opportunities": results,
+        "methodology_notes": [
+            "Scores are prioritization estimates, not forecasts or guarantees of views.",
+            "A single date-ordered search snapshot cannot measure view velocity, CTR, retention, or prove virality.",
+            "Competition proxy is only the count of returned search videos (up to 25), not total market competition.",
+            "Audience fit defaults to a neutral 50 unless the user supplies a channel-specific estimate.",
+            "Only public metrics returned by YouTube are included; missing likes or comments are not treated as verified zeros.",
+            "Each topic triggers a YouTube search and video-statistics lookup; API quota use grows with the number of topics."
         ],
     }
 
