@@ -74,3 +74,10 @@ The score is a transparent heuristic from 0 to 100, not a prediction guarantee. 
 ## Deployment direction
 
 Begin with local development and document each optional external dependency. For production, separate API and workers, use durable database and object storage, add monitoring/backups, and perform a security review.
+
+
+## Video production preparation
+
+The first production API is a deterministic planning layer: `POST /api/v1/production/prepare` segments an approved script, estimates scene timing, emits SRT captions, and returns a render profile for vertical Shorts or horizontal long-form video. It does not fetch third-party media, render on the hosted API, or publish to YouTube.
+
+Creators must supply narration and rights-cleared scene media. Local FFmpeg rendering is the intended next step because hosted free instances may have ephemeral storage, memory, CPU, and execution-time limits. The API response marks projects as not ready to render until the required media exists.
