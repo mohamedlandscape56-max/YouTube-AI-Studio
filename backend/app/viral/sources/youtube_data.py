@@ -3,6 +3,7 @@
 The API key is read from YOUTUBE_API_KEY and must never be committed.
 """
 import os
+from statistics import median
 from datetime import datetime, timezone
 from typing import Any
 
@@ -219,7 +220,7 @@ class YouTubeDataAPISource:
             "videos": videos,
             "video_count": len(videos),
             "average_views": round(sum(known_views) / len(known_views), 1) if known_views else None,
-            "median_views": sorted(known_views)[len(known_views) // 2] if known_views else None,
+            "median_views": median(known_views) if known_views else None,
             "notice": "Recent uploads only. Public counts are snapshots, not view velocity. Engagement rate uses available likes and comments divided by views; hidden metrics remain unavailable.",
         }
 
