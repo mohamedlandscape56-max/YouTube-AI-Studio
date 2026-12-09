@@ -100,6 +100,45 @@ class YouTubeDataAPISource:
                 "YouTube API returned an invalid response."
             ) from None
 
+    async def get_channels(self, channel_ids: list[str]) -> list[dict[str, Any]]:
+        """Fetch public channel metadata and statistics for competitor comparison."""
+        if not self._api_key:
+            raise YouTubeDataAPIError("YouTube source is not configured.")
+        timeout = httpx.Timeout(20.0, connect=10.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            payload = await self._get(
+                client,
+                "channels",
+                {
+                    "key": self._api_key,
+                    "part": "snippet,statistics",
+                    "id": ",".join(channel_ids),
+                    "maxResults": min(len(channel_ids), 50),
+                },
+            )
+        results: list[dict[str, Any]] = []
+        for item in payload.get("items", []):
+            snippet = item.get("snippet") or {}
+            stats = item.get("statistics") or {}
+            def optional_int(value: Any) -> int | None:
+                try:
+                    return int(value) if value is not None else None
+                except (TypeError, ValueError):
+                    return None
+            results.append({
+                "channel_id": item.get("id"),
+                "title": snippet.get("title"),
+                "description": snippet.get("description"),
+                "published_at": snippet.get("publishedAt"),
+                "country": snippet.get("country"),
+                "subscriber_count": optional_int(stats.get("subscriberCount")),
+                "view_count": optional_int(stats.get("viewCount")),
+                "video_count": optional_int(stats.get("videoCount")),
+                "hidden_subscriber_count": bool(stats.get("hiddenSubscriberCount", False)),
+                "channel_url": f"https://www.youtube.com/channel/{item.get('id')}",
+            })
+        return results
+
     @staticmethod
     def to_observations(
         query: str,
