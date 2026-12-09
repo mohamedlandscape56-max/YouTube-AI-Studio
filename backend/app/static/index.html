@@ -428,6 +428,21 @@ function renderSceneImageCards(manifest){
   const prompt=document.createElement("textarea");prompt.rows=3;prompt.value="Cinematic realistic documentary still, visually compelling composition, high detail. Illustrate this scene: "+scene.narration+". No text, no captions, no logos, no watermark.";prompt.setAttribute("aria-label","وصف صورة المشهد "+(index+1));card.appendChild(prompt);
   const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="ولّد صورة هذا المشهد";card.appendChild(button);
   const status=document.createElement("p");status.className="muted";status.setAttribute("aria-live","polite");card.appendChild(status);
+  const videoButton=document.createElement("button");videoButton.type="button";videoButton.className="secondary";videoButton.style.marginTop="8px";videoButton.textContent="ولّد مقطع فيديو متحرك (يتطلب ربط ComfyUI)";card.appendChild(videoButton);
+  const videoPreview=document.createElement("video");videoPreview.controls=true;videoPreview.style.cssText="display:none;width:100%;max-height:320px;border-radius:12px;margin-top:8px";card.appendChild(videoPreview);
+  videoButton.addEventListener("click",async()=>{
+   const text=prompt.value.trim();videoButton.disabled=true;status.textContent="جارٍ التحقق من مولّد الفيديو...";
+   try{
+    const response=await fetch("/api/v1/production/scene-video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:text+". Cinematic realistic moving video, natural motion, stable camera.",width:720,height:1280,duration_seconds:5})});
+    if(!response.ok){let detail="تعذر توليد الفيديو";try{detail=(await response.json()).detail||detail}catch{}throw new Error(detail);}
+    const blob=await response.blob(),ext=blob.type==="video/webm"?"webm":"mp4";
+    const file=new File([blob],"scene_"+String(index+1).padStart(2,"0")+"."+ext,{type:blob.type||"video/mp4"});
+    const url=URL.createObjectURL(blob);videoPreview.src=url;videoPreview.style.display="block";
+    const a=document.createElement("a");a.href=url;a.download=file.name;a.textContent="تنزيل مقطع المشهد";a.style.display="block";card.appendChild(a);
+    status.textContent="تم توليد المقطع. يمكنك معاينته وتنزيله.";
+   }catch(error){status.textContent=error.message;}
+   finally{videoButton.disabled=false;}
+  });
   const preview=document.createElement("img");preview.style.cssText="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin-top:8px";preview.alt="معاينة صورة المشهد "+(index+1);card.appendChild(preview);
   button.addEventListener("click",async()=>{
    const text=prompt.value.trim();if(text.length<8){status.textContent="اكتب وصفًا أطول للصورة.";return;}
