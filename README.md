@@ -106,3 +106,19 @@ The API starts without a YouTube API key. Live YouTube search reports an unconfi
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Social OAuth deployment configuration
+
+TikTok and Instagram OAuth require HTTPS callback URLs and provider-approved developer apps. Configure these values as **server-side environment variables/secrets** on the hosting provider; never commit them to GitHub:
+
+- `PUBLIC_BASE_URL` — the public HTTPS base URL of this deployment.
+- `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` — TikTok developer app credentials.
+- `INSTAGRAM_APP_ID` and `INSTAGRAM_APP_SECRET` — Meta developer app credentials for Instagram Login.
+- `SOCIAL_OAUTH_STATE_SECRET` — a random secret of at least 32 characters.
+- `SOCIAL_TOKEN_ENCRYPTION_KEY` — a valid Fernet key; keep it stable because existing tokens depend on it.
+- `SOCIAL_TOKEN_DB_PATH=/var/data/social_tokens.db` — database path on persistent storage.
+
+On Render, attach a persistent disk mounted at `/var/data` before using account connections. Without persistent storage, OAuth states and encrypted account tokens may be lost on redeploy/restart. Do not rotate the encryption key unless you are prepared to reconnect accounts or migrate stored tokens.
+
+Instagram Login requires a professional Creator or Business account and the `instagram_business_basic` and `instagram_business_content_publish` permissions. TikTok direct posting requires approval for `video.publish`; unaudited apps may be restricted to private posts. Account connection alone does not publish content. Publishing remains disabled in this project until a separate approval-gated workflow is implemented and tested.
