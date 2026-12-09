@@ -418,6 +418,45 @@ async def render_video(
                         headers={"Content-Disposition": 'attachment; filename="youtube-ai-studio-final.mp4"'})
 
 
+
+
+class SceneImageRequest(BaseModel):
+    prompt: str = Field(min_length=8, max_length=1200)
+    format: str = Field(default="shorts", pattern="^(shorts|long_form)$")
+    seed: int | None = Field(default=None, ge=0, le=2147483647)
+
+
+@app.post("/api/v1/production/scene-image", tags=["video-production"], summary="Generate one scene image using the best-effort free image provider")
+async def generate_scene_image(payload: SceneImageRequest) -> Response:
+    """Generate a single scene still; the anonymous upstream service is rate-limited and best-effort."""
+    from urllib.parse import quote
+
+    width, height = (768, 1365) if payload.format == "shorts" else (1365, 768)
+    image_url = "https://image.pollinations.ai/prompt/" + quote(payload.prompt, safe="")
+    params = {"width": width, "height": height, "nologo": "true", "model": "flux"}
+    if payload.seed is not None:
+        params["seed"] = str(payload.seed)
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0), follow_redirects=True) as client:
+            upstream = await client.get(image_url, params=params)
+        if upstream.status_code in {402, 429}:
+            raise HTTPException(status_code=503, detail="وصلنا إلى حد الاستخدام المجاني المؤقت لمولد الصور. انتظر قليلًا ثم أعد المحاولة أو ارفع صورة بنفسك.")
+        if upstream.status_code != 200:
+            raise HTTPException(status_code=502, detail="خدمة توليد الصور غير متاحة حاليًا. يمكنك رفع صورة للمشهد يدويًا.")
+        media_type = upstream.headers.get("content-type", "").split(";")[0].lower()
+        if media_type not in {"image/jpeg", "image/png", "image/webp"} or not upstream.content:
+            raise HTTPException(status_code=502, detail="لم تُرجع خدمة الصور ملف صورة صالحًا.")
+        if len(upstream.content) > 12 * 1024 * 1024:
+            raise HTTPException(status_code=502, detail="الصورة الناتجة أكبر من الحد المسموح.")
+        return Response(content=upstream.content, media_type=media_type, headers={"Cache-Control": "no-store"})
+    except HTTPException:
+        raise
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="تأخر مولد الصور عن الاستجابة. حاول مرة أخرى لاحقًا.") from None
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="تعذر الاتصال بمولد الصور. يمكنك متابعة الإنتاج بصورك الخاصة.") from None
+
+
 class VoiceoverRequest(BaseModel):
     script: str = Field(min_length=5, max_length=12000)
     language: str = Field(default="ar", pattern="^(ar|en)$")
