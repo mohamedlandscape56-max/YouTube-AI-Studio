@@ -164,6 +164,28 @@
         <div id="opportunityResult" class="result" aria-live="polite"></div>
       </article>
     </section>
+    <section class="grid" aria-label="AI Content Strategy Agent">
+      <article class="card wide">
+        <h2>AI Content Strategy Agent</h2>
+        <p class="muted">حوّل فكرة الفيديو إلى خطة استراتيجية وإنتاجية متكاملة. يتطلب مزود ذكاء اصطناعي مضبوطًا على الخادم عبر AI_BASE_URL وAI_MODEL.</p>
+        <form id="strategyForm">
+          <div class="form-row">
+            <div class="field"><label for="strategyTopic">موضوع الفيديو</label><input id="strategyTopic" required minlength="2" maxlength="220" placeholder="مثال: كيف تستخدم أدوات الذكاء الاصطناعي؟"></div>
+            <div class="field"><label for="strategyAudience">الجمهور المستهدف</label><input id="strategyAudience" maxlength="160" value="صناع المحتوى المبتدئون"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="strategyLanguage">اللغة</label><select id="strategyLanguage"><option value="ar">العربية</option><option value="en">English</option></select></div>
+            <div class="field"><label for="strategyFormat">شكل الفيديو</label><select id="strategyFormat"><option value="both">Shorts + Long-form</option><option value="shorts">Shorts</option><option value="long_form">Long-form</option></select></div>
+            <div class="field"><label for="strategyGoal">الهدف</label><select id="strategyGoal"><option value="education">التعليم</option><option value="entertainment">الترفيه</option><option value="awareness">التوعية</option><option value="community">بناء المجتمع</option><option value="productivity">الإنتاجية</option></select></div>
+            <div class="field"><label for="strategyDuration">مدة الفيديو الطويل (دقيقة)</label><input id="strategyDuration" type="number" min="1" max="60" value="8"></div>
+          </div>
+          <div class="field"><label for="strategyContext">معلومات عن القناة والجمهور (اختياري)</label><textarea id="strategyContext" rows="2" maxlength="2000" placeholder="مجال القناة، مستوى الجمهور، أسلوب المحتوى..."></textarea></div>
+          <div class="field"><label for="strategyEvidence">مصادر أو بيانات بحث موثوقة (اختياري)</label><textarea id="strategyEvidence" rows="2" maxlength="3000" placeholder="ألصق ملخصًا وروابط المصادر التي تريد مراعاتها."></textarea></div>
+          <button class="primary" id="strategyButton" type="submit">أنشئ خطة المحتوى</button>
+        </form>
+        <div id="strategyResult" class="result" aria-live="polite"></div>
+      </article>
+    </section>
     <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
   </main>
 <script>
@@ -233,6 +255,27 @@ document.getElementById("opportunityForm").addEventListener("submit", async e =>
     box.textContent=JSON.stringify(data,null,2);
   }catch(err){box.textContent=err.message;}
   finally{button.disabled=false;}
+});
+document.getElementById("strategyForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=document.getElementById("strategyButton"),box=document.getElementById("strategyResult");
+ button.disabled=true;box.textContent=t("working");
+ const payload={
+  topic:document.getElementById("strategyTopic").value.trim(),
+  language:document.getElementById("strategyLanguage").value,
+  format:document.getElementById("strategyFormat").value,
+  audience:document.getElementById("strategyAudience").value.trim()||"general viewers",
+  goal:document.getElementById("strategyGoal").value,
+  duration_minutes:Number(document.getElementById("strategyDuration").value),
+  channel_context:document.getElementById("strategyContext").value.trim(),
+  evidence_context:document.getElementById("strategyEvidence").value.trim()
+ };
+ try{
+  const r=await fetch("/api/v1/strategy/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);
+  box.textContent=data.strategy+"\n\n"+data.notice;
+ }catch(err){box.textContent=err.message;}
+ finally{button.disabled=false;}
 });
 refreshAIStatus();
 document.getElementById("competitorForm").addEventListener("submit", async e => {
