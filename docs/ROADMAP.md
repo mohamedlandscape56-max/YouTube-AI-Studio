@@ -3,7 +3,7 @@
 ## Milestone 1 — Foundation
 - [x] Define product scope and architecture.
 - [x] Establish repository documentation.
-- [ ] Add backend API skeleton and health endpoint.
+- [x] Add backend API skeleton and health endpoint.
 - [ ] Add automated tests and continuous integration.
 - [ ] Add configuration validation and structured logging.
 
