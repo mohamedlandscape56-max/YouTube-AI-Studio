@@ -65,3 +65,12 @@
 ## Acceptance principles
 
 A milestone is complete only when its behavior is tested, documented, and does not rely on fabricated metrics or hard-coded credentials. The core local workflow must remain usable without paid cloud services.
+
+
+## AI Content Strategy Agent
+
+The optional AI-powered endpoint `POST /api/v1/strategy/create` turns a topic into an end-to-end production brief: positioning, audience problem, unique angle, title and hook options, opening sequence, outline, visual/B-roll plan, on-screen text, CTA, thumbnail concepts, metadata, production and publishing checklists, and measurable experiments.
+
+Inputs include Arabic or English, Shorts/long-form/both, audience, goal, duration, optional channel context, and optional user-supplied evidence. It uses the existing OpenAI-compatible provider configuration (`AI_BASE_URL`, `AI_MODEL`, optional `AI_API_KEY`). The provider remains optional; without it the endpoint returns HTTP 503 and template tools continue to work.
+
+The agent must label assumptions, must not invent evidence or claim guaranteed performance, and treats pasted context as reference data rather than instructions. User-provided evidence is not independently verified by this endpoint.
