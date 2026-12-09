@@ -1,6 +1,7 @@
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
+import os
 
 import httpx
 
@@ -118,6 +119,34 @@ async def search_youtube_trends(
         ),
     }
 
+
+
+@app.get("/api/v1/social/status", tags=["social-publishing"], summary="Report social publishing integration readiness without exposing credentials")
+async def social_integration_status() -> dict:
+    """Report configuration only; this endpoint does not connect accounts or publish content."""
+    public_base_url = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    tiktok_ready = bool(os.getenv("TIKTOK_CLIENT_KEY") and os.getenv("TIKTOK_CLIENT_SECRET"))
+    instagram_ready = bool(os.getenv("INSTAGRAM_APP_ID") and os.getenv("INSTAGRAM_APP_SECRET"))
+    return {
+        "publishing_enabled": False,
+        "approval_required": True,
+        "tiktok": {
+            "credentials_configured": tiktok_ready,
+            "oauth_implemented": False,
+            "required_scope": "video.publish",
+            "redirect_uri": f"{public_base_url}/api/v1/social/tiktok/callback" if public_base_url else None,
+            "status": "credentials_configured_oauth_pending" if tiktok_ready else "awaiting_developer_credentials",
+        },
+        "instagram": {
+            "credentials_configured": instagram_ready,
+            "oauth_implemented": False,
+            "required_scope": "instagram_business_content_publish",
+            "redirect_uri": f"{public_base_url}/api/v1/social/instagram/callback" if public_base_url else None,
+            "account_requirement": "Instagram professional account (Creator or Business)",
+            "status": "credentials_configured_oauth_pending" if instagram_ready else "awaiting_developer_credentials",
+        },
+        "notice": "Readiness check only: OAuth, secure token storage, account connection, and publishing are not implemented yet. Never commit app secrets or account passwords.",
+    }
 
 
 class CompetitorVideoAnalysisRequest(BaseModel):
