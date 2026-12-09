@@ -206,7 +206,7 @@ refreshAIStatus();
 document.getElementById("competitorForm").addEventListener("submit", async e => {
   e.preventDefault();
   const box=document.getElementById("competitorResult");
-  const ids=document.getElementById("competitorIds").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const ids=document.getElementById("competitorIds").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   box.textContent=t("working");
   try {
     const r=await fetch("/api/v1/competitors/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel_ids:ids})});
@@ -217,7 +217,7 @@ document.getElementById("competitorForm").addEventListener("submit", async e => 
 });
 document.getElementById("competitorVideosButton").addEventListener("click", async () => {
   const box=document.getElementById("competitorVideosResult");
-  const ids=document.getElementById("competitorIds").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const ids=document.getElementById("competitorIds").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   box.textContent=t("working");
   try {
     const r=await fetch("/api/v1/competitors/videos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel_ids:ids,max_videos_per_channel:Number(document.getElementById("competitorVideoLimit").value)})});
