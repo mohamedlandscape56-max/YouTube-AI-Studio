@@ -86,6 +86,6 @@ This endpoint deliberately does not render or publish video on the hosted free s
 - [x] Generate SRT captions.
 - [x] Define vertical and landscape render profiles.
 - [x] Document media rights and local-rendering boundary.
-- [ ] Add a downloadable local FFmpeg renderer and validate required media files.
+- [x] Add a local FFmpeg renderer with media validation, scene joining, optional narration, and SRT sidecar export.
 - [ ] Add project persistence and resumable local render jobs.
 - [ ] Add optional narration/TTS adapters with clear licensing and quota disclosures.
