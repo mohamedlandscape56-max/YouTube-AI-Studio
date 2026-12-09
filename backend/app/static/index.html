@@ -209,6 +209,8 @@
           <div class="field" style="margin-top:14px">
             <label>توليد صور المشاهد تلقائيًا (اختياري)</label>
             <p class="muted">بعد تجهيز السكريبت، يمكنك توليد صورة لكل مشهد. الخدمة المجانية تجريبية وقد تفرض انتظارًا أو حدودًا مؤقتة؛ يمكنك دائمًا رفع صورك بدلًا منها.</p>
+            <div class="actions"><button type="button" class="secondary" id="generateAllSceneImagesButton">ولّد صور كل المشاهد تلقائيًا</button></div>
+            <div id="sceneImageBatchStatus" class="muted" aria-live="polite"></div>
             <div id="sceneImageCards" class="grid"></div>
           </div>
           <div class="field"><label for="renderNarration">ملف التعليق الصوتي MP3 أو WAV</label><input id="renderNarration" type="file" accept="audio/mpeg,audio/wav,audio/*"></div>
@@ -451,6 +453,42 @@ document.getElementById("competitorVideosButton").addEventListener("click", asyn
    finally{button.disabled=false;button.textContent="إنتاج الفيديو النهائي MP4";}
  });
 
+
+document.getElementById("generateAllSceneImagesButton").addEventListener("click",async()=>{
+ const button=document.getElementById("generateAllSceneImagesButton");
+ const status=document.getElementById("sceneImageBatchStatus");
+ const cards=Array.from(document.querySelectorAll("#sceneImageCards .panel"));
+ if(!latestProductionManifest||!cards.length){status.textContent="جهّز المشاهد أولًا قبل توليد الصور.";return;}
+ button.disabled=true;
+ let completed=0,failed=0;
+ status.textContent="سيتم توليد الصور بالتتابع لتقليل الضغط على الخدمة المجانية...";
+ try{
+  for(let index=0;index<cards.length;index++){
+   const card=cards[index],prompt=card.querySelector("textarea"),preview=card.querySelector("img");
+   const statusLine=card.querySelector("p[aria-live='polite']");
+   const text=prompt?.value.trim()||"";
+   if(text.length<8){failed++;if(statusLine)statusLine.textContent="تخطّي المشهد: الوصف قصير.";continue;}
+   if(statusLine)statusLine.textContent="جارٍ توليد الصورة ("+(index+1)+"/"+cards.length+")...";
+   try{
+    const response=await fetch("/api/v1/production/scene-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:text,format:document.getElementById("productionFormat").value,seed:index+1})});
+    if(!response.ok){let detail="تعذر توليد الصورة";try{detail=(await response.json()).detail||detail}catch{}throw new Error(detail);}
+    const blob=await response.blob(),ext=blob.type==="image/png"?"png":blob.type==="image/webp"?"webp":"jpg";
+    const filename="scene_"+String(index+1).padStart(2,"0")+"."+ext;
+    const file=new File([blob],filename,{type:blob.type||"image/jpeg"});
+    const input=document.getElementById("sceneImages"),transfer=new DataTransfer();
+    Array.from(input.files||[]).filter(item=>item.name!==filename).forEach(item=>transfer.items.add(item));
+    transfer.items.add(file);input.files=transfer.files;
+    if(preview){preview.src=URL.createObjectURL(blob);preview.style.display="block";}
+    if(statusLine)statusLine.textContent="اكتملت صورة المشهد وأضيفت لقائمة الصور.";
+    completed++;
+   }catch(error){failed++;if(statusLine)statusLine.textContent=error.message;}
+   status.textContent="اكتمل "+completed+" من "+cards.length+" مشهد؛ تعذّر "+failed+".";
+  }
+ }finally{
+  button.disabled=false;
+  status.textContent="انتهى التوليد: "+completed+" صورة جاهزة، و"+failed+" مشهد لم يكتمل. راجع الصور قبل إنتاج الفيديو.";
+ }
+});
 
 function renderSceneImageCards(manifest){
  const host=document.getElementById("sceneImageCards");
