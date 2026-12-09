@@ -1,17 +1,9 @@
 """API schemas for the Viral Intelligence Engine."""
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from app.viral.scoring import TrendSignals
-
-
-class TrendScoreRequest(BaseModel):
-    topic: str = Field(min_length=2, max_length=240)
-    language: Literal["ar", "en"]
-    region: str = Field(default="global", min_length=2, max_length=80)
-    format: Literal["shorts", "long_form", "both"] = "both"
-    signals: TrendSignalsInput
 
 
 class TrendSignalsInput(BaseModel):
@@ -24,6 +16,14 @@ class TrendSignalsInput(BaseModel):
 
     def to_domain(self) -> TrendSignals:
         return TrendSignals(**self.model_dump())
+
+
+class TrendScoreRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=240)
+    language: Literal["ar", "en"]
+    region: str = Field(default="global", min_length=2, max_length=80)
+    format: Literal["shorts", "long_form", "both"] = "both"
+    signals: TrendSignalsInput
 
 
 class TrendScoreResponse(BaseModel):
