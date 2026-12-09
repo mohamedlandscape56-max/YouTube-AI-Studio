@@ -56,6 +56,45 @@ youtube_source = YouTubeDataAPISource()
 trend_sources.register(youtube_source)
 
 
+
+LEGAL_PAGE_STYLE = """
+<style>
+body{font:16px/1.75 system-ui,-apple-system,Segoe UI,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#172033}
+h1,h2{line-height:1.3}a{color:#175fbd}.notice{background:#f2f6fc;padding:14px;border-radius:10px}
+</style>
+"""
+TERMS_HTML = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terms of Service | YouTube AI Studio</title>""" + LEGAL_PAGE_STYLE + """
+<main><h1>Terms of Service</h1><p><strong>Last updated: December 9, 2026</strong></p>
+<p>These Terms govern your use of YouTube AI Studio (the “Service”), an AI-assisted workspace for researching content ideas, preparing scripts and video assets, and managing supported social-account connections.</p>
+<h2>Use of the Service</h2><p>You must use the Service lawfully and comply with the terms and policies of YouTube, TikTok, Instagram, and any other connected provider. You are responsible for the content you create, upload, or share and for ensuring that you have the necessary rights and permissions.</p>
+<h2>Social accounts and publishing</h2><p>Connecting an account authorizes the requested account integration only. It does not itself publish content. Any publishing feature, where available, remains subject to provider approval, platform limits, and your explicit authorization. Do not share passwords or secret credentials with the Service.</p>
+<h2>AI-generated content</h2><p>AI outputs may be inaccurate, incomplete, or unsuitable. You must review all scripts, metadata, media, and other outputs before relying on or publishing them. The Service does not guarantee views, revenue, audience growth, or virality.</p>
+<h2>Acceptable use</h2><p>You may not use the Service to violate laws, infringe intellectual-property or privacy rights, bypass platform safeguards, distribute harmful content, or interfere with the Service or its providers.</p>
+<h2>Availability and disclaimers</h2><p>The Service is provided on an “as is” and “as available” basis to the extent permitted by law. Features may change, be limited, or become unavailable. You are responsible for keeping copies of your work.</p>
+<h2>Termination</h2><p>You may stop using the Service and disconnect supported accounts where that feature is available. We may suspend access where reasonably necessary to protect the Service, users, or comply with law.</p>
+<h2>Changes and contact</h2><p>These Terms may be updated from time to time. For questions or support, use the project support page: <a href="https://github.com/mohamedlandscape56-max/YouTube-AI-Studio/issues">YouTube AI Studio support</a>.</p></main></html>"""
+PRIVACY_HTML = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy | YouTube AI Studio</title>""" + LEGAL_PAGE_STYLE + """
+<main><h1>Privacy Policy</h1><p><strong>Last updated: December 9, 2026</strong></p>
+<p>This policy explains how YouTube AI Studio (“the Service”) handles information when you use its content tools or connect a supported social account.</p>
+<h2>Information processed</h2><ul><li>Information you enter, such as topics, prompts, scripts, and files submitted to production tools.</li><li>For an authorized social connection, OAuth tokens and provider account identifiers returned during authorization.</li><li>Basic technical request information processed by the hosting provider to operate, secure, and troubleshoot the Service.</li></ul>
+<h2>How information is used</h2><p>Information is used to provide requested features, maintain account connections, protect the Service, and diagnose errors. The Service does not sell personal information.</p>
+<h2>Social authorization and tokens</h2><p>Social access tokens are encrypted before storage by the application. Tokens are used only for the integration functions you request. Account connection does not mean content is automatically published. You can disconnect an account using an available disconnect feature; you may also revoke the app’s access in the relevant platform settings.</p>
+<h2>Providers and hosting</h2><p>The Service is hosted by Render. When you use AI, media, or social integrations, information necessary for that feature may be sent to the relevant provider, such as TikTok, Meta/Instagram, or a configured AI/media provider. Those providers process information under their own privacy terms. Do not submit sensitive personal information unless it is necessary for your request.</p>
+<h2>Retention and security</h2><p>Information is retained only as needed to operate the Service, maintain requested connections, and meet legitimate operational or legal needs. We use encryption for stored social tokens and reasonable safeguards, but no online service can guarantee absolute security. Hosting storage configuration may affect persistence.</p>
+<h2>Your choices</h2><p>You may stop submitting information, disconnect a supported social account, or revoke authorization through the platform. To request access, correction, or deletion of information associated with your use, contact the project support page below and include enough detail to identify the request without sending passwords or access tokens.</p>
+<h2>Children and policy changes</h2><p>The Service is not intended for children under 13. This policy may be updated; the latest version will be published at this URL.</p>
+<h2>Contact</h2><p>For privacy questions or requests, contact the project maintainer through <a href="https://github.com/mohamedlandscape56-max/YouTube-AI-Studio/issues">YouTube AI Studio support</a>.</p></main></html>"""
+
+@app.get("/terms", include_in_schema=False)
+async def terms_of_service() -> Response:
+    return Response(content=TERMS_HTML, media_type="text/html; charset=utf-8")
+
+
+@app.get("/privacy", include_in_schema=False)
+async def privacy_policy() -> Response:
+    return Response(content=PRIVACY_HTML, media_type="text/html; charset=utf-8")
+
+
 @app.get("/", tags=["system"])
 async def root() -> dict[str, str]:
     return {
