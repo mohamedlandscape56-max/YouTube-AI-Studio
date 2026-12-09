@@ -137,7 +137,7 @@ class YouTubeDataAPISource:
                         topic=query,
                         language=language,
                         region=region,
-                        source_name=self.source_name,
+                        source_name=YouTubeDataAPISource.source_name,
                         source_url=video_url,
                         collected_at=collected_at,
                         observed_at=observed_at,
