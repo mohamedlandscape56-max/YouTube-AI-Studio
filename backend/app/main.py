@@ -4,6 +4,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from app.ai_provider import (
+    AIProviderError,
+    AIProviderNotConfigured,
+    generate_text,
+    provider_status,
+)
 
 from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 
@@ -136,3 +144,54 @@ async def create_content_script(payload: ScriptRequest) -> dict:
 async def create_content_metadata(payload: MetadataRequest) -> dict:
     """Suggest editable titles, description, and keywords."""
     return generate_metadata(payload)
+
+
+class AIDraftRequest(BaseModel):
+    task: str = Field(pattern="^(ideas|script|metadata)$")
+    topic: str = Field(min_length=2, max_length=220)
+    language: str = Field(default="ar", pattern="^(ar|en)$")
+    format: str = Field(default="shorts", pattern="^(shorts|long_form|both)$")
+    audience: str = Field(default="general viewers", min_length=2, max_length=120)
+    extra_context: str = Field(default="", max_length=2000)
+
+
+@app.get("/api/v1/ai/status", tags=["ai-provider"], summary="Check optional AI provider readiness")
+async def ai_status() -> dict:
+    return provider_status()
+
+
+@app.post("/api/v1/content/ai-draft", tags=["content-studio"], summary="Generate an AI-assisted content draft")
+async def create_ai_draft(payload: AIDraftRequest) -> dict:
+    language_name = "Arabic" if payload.language == "ar" else "English"
+    task_guidance = {
+        "ideas": "Suggest 5 distinct video concepts. For each, include a title, angle, and opening hook. Do not claim any is trending or viral.",
+        "script": "Write a complete, engaging, original video script with hook, introduction, structured body, conclusion, and call to action. Include scene/visual suggestions. Avoid fabricated facts.",
+        "metadata": "Create 3 accurate title options, a concise description, and relevant search keywords. Avoid misleading clickbait.",
+    }[payload.task]
+    system_prompt = (
+        "You are a careful YouTube content strategist. Respond only in the requested language. "
+        "Never invent research, statistics, sources, or live trend claims. Clearly mark assumptions. "
+        "Create original content and do not imitate a living creator's distinctive style. "
+        + task_guidance
+    )
+    user_prompt = (
+        f"Topic: {payload.topic}\nLanguage: {language_name}\n"
+        f"Format: {payload.format}\nAudience: {payload.audience}\n"
+        f"Additional context: {payload.extra_context or 'None'}"
+    )
+    try:
+        draft = await generate_text(system_prompt, user_prompt)
+    except AIProviderNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    except AIProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+    return {
+        "task": payload.task,
+        "topic": payload.topic,
+        "language": payload.language,
+        "format": payload.format,
+        "draft": draft,
+        "source_type": "configured_external_ai_provider",
+        "live_trend_data": False,
+        "notice": "AI-generated draft. It is not evidence of live trends; review factual claims and usage rights before publishing.",
+    }
