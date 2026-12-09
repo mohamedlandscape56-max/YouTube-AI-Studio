@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>YouTube AI Studio</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#26364f;--muted:#9aabc3;--text:#eef4ff;--accent:#67d5b5;--blue:#8db7ff}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#1b3150 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{max-width:1060px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px}.mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#68dfbd,#5a8dff);display:grid;place-items:center;color:#071321;font-weight:900;font-size:20px}
+    h1{font-size:clamp(24px,4vw,36px);margin:0}.sub,.muted{color:var(--muted)}.sub{margin:3px 0 0}
+    button,select,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#1b2a42;color:var(--text)}
+    button.primary{background:var(--accent);color:#071b19;border:0;font-weight:750}button:disabled{opacity:.45;cursor:not-allowed}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}.card{background:linear-gradient(180deg,#152238,#111b2c);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
+    .card h2{font-size:19px;margin:0 0 6px}.wide{grid-column:1/-1}.status{display:inline-flex;align-items:center;gap:8px;border-radius:30px;padding:5px 10px;background:#163b37;color:#9af0d7;font-size:13px}
+    .dot{width:8px;height:8px;background:var(--accent);border-radius:50%}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field label{font-size:13px;color:#c3d1e5}
+    input,select{width:100%;background:#0b1525;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);min-width:0}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.result{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#0c1728;white-space:pre-wrap;overflow-wrap:anywhere}
+    .score{font-size:42px;font-weight:800;color:var(--accent);line-height:1.2}.bar{height:8px;background:#25344b;border-radius:8px;overflow:hidden;margin:10px 0}.bar span{display:block;height:100%;background:linear-gradient(90deg,#67d5b5,#8db7ff);width:0}
+    .small{font-size:12px;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.notice{border-inline-start:3px solid #e2b66c;padding:8px 12px;color:#d7c7a6;background:#2a251b;border-radius:8px;font-size:13px;margin-top:12px}
+    footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+    @media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.fields{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand"><div class="mark">Y</div><div><h1>YouTube AI Studio</h1><p class="sub" data-i18n="tagline">منصة ذكية لاكتشاف أفكار الفيديو وتقييم فرصها</p></div></div>
+      <button id="langToggle" type="button">English</button>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <h2 data-i18n="systemTitle">حالة النظام</h2>
+        <div class="row"><span class="status"><span class="dot"></span><span data-i18n="apiOnline">واجهة API تعمل</span></span></div>
+        <p class="muted" data-i18n="systemDesc">تم تشغيل النسخة الأساسية. تحقق من اتصال مصادر البيانات قبل الاعتماد على أي نتائج.</p>
+        <div id="sourceStatus" class="result" aria-live="polite" data-i18n="checking">جارٍ فحص مصادر الترند...</div>
+        <div class="actions"><button id="refreshSources" type="button" data-i18n="refresh">تحديث الحالة</button><button id="openDocs" type="button" data-i18n="docs">توثيق API</button></div>
+      </article>
+
+      <article class="card">
+        <h2 data-i18n="searchTitle">البحث المباشر في YouTube</h2>
+        <p class="muted" data-i18n="searchDesc">يتطلب مفتاح YouTube Data API محفوظًا في إعدادات الخادم. لا تضع المفتاح هنا.</p>
+        <div class="field"><label for="query" data-i18n="topic">الموضوع</label><input id="query" minlength="2" maxlength="160" placeholder="مثال: AI video editing"></div>
+        <div class="fields">
+          <div class="field"><label for="searchLang" data-i18n="language">اللغة</label><select id="searchLang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+          <div class="field"><label for="region" data-i18n="region">المنطقة</label><input id="region" value="global" maxlength="80"></div>
+        </div>
+        <button id="searchBtn" type="button" disabled data-i18n="search">بحث مباشر</button>
+        <div id="searchResult" class="result" aria-live="polite" data-i18n="searchDisabled">البحث المباشر غير متاح حتى يتم إعداد مصدر YouTube.</div>
+      </article>
+
+      <article class="card wide">
+        <h2 data-i18n="scoreTitle">مقيّم فرص الانتشار</h2>
+        <p class="muted" data-i18n="scoreDesc">أدخل مؤشرات تقديرية من 0 إلى 100. النتيجة أداة لترتيب الأولويات وليست توقعًا مضمونًا للمشاهدات.</p>
+        <form id="scoreForm">
+          <div class="fields">
+            <div class="field"><label for="scoreTopic" data-i18n="topic">الموضوع</label><input id="scoreTopic" required minlength="2" maxlength="240" value="AI tools for creators"></div>
+            <div class="field"><label for="scoreLang" data-i18n="language">اللغة</label><select id="scoreLang"><option value="ar">العربية</option><option value="en" selected>English</option></select></div>
+            <div class="field"><label for="format" data-i18n="format">شكل الفيديو</label><select id="format"><option value="both">Shorts + Long-form</option><option value="shorts">Shorts</option><option value="long_form">Long-form</option></select></div>
+            <div class="field"><label for="scoreRegion" data-i18n="region">المنطقة</label><input id="scoreRegion" value="global" maxlength="80"></div>
+          </div>
+          <div class="fields">
+            <div class="field"><label for="momentum" data-i18n="momentum">زخم الموضوع</label><input id="momentum" type="number" min="0" max="100" value="70" required></div>
+            <div class="field"><label for="engagement" data-i18n="engagement">التفاعل</label><input id="engagement" type="number" min="0" max="100" value="65" required></div>
+            <div class="field"><label for="freshness" data-i18n="freshness">حداثة الموضوع</label><input id="freshness" type="number" min="0" max="100" value="75" required></div>
+            <div class="field"><label for="audience_fit" data-i18n="audience">ملاءمة الجمهور</label><input id="audience_fit" type="number" min="0" max="100" value="80" required></div>
+            <div class="field"><label for="evidence_quality" data-i18n="evidence">جودة الأدلة</label><input id="evidence_quality" type="number" min="0" max="100" value="60" required></div>
+            <div class="field"><label for="competition_saturation" data-i18n="competition">تشبع المنافسة (الأقل أفضل)</label><input id="competition_saturation" type="number" min="0" max="100" value="45" required></div>
+          </div>
+          <button class="primary" type="submit" data-i18n="calculate">احسب Viral Opportunity Score</button>
+        </form>
+        <div id="scoreResult" class="result" aria-live="polite" data-i18n="scoreEmpty">أدخل المؤشرات ثم اضغط حساب التقييم.</div>
+      </article>
+    </section>
+    <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
+  </main>
+<script>
+const translations = {
+  ar:{tagline:"منصة ذكية لاكتشاف أفكار الفيديو وتقييم فرصها",systemTitle:"حالة النظام",apiOnline:"واجهة API تعمل",systemDesc:"تم تشغيل النسخة الأساسية. تحقق من اتصال مصادر البيانات قبل الاعتماد على أي نتائج.",checking:"جارٍ فحص مصادر الترند...",refresh:"تحديث الحالة",docs:"توثيق API",searchTitle:"البحث المباشر في YouTube",searchDesc:"يتطلب مفتاح YouTube Data API محفوظًا في إعدادات الخادم. لا تضع المفتاح هنا.",topic:"الموضوع",language:"اللغة",region:"المنطقة",search:"بحث مباشر",searchDisabled:"البحث المباشر غير متاح حتى يتم إعداد مصدر YouTube.",scoreTitle:"مقيّم فرص الانتشار",scoreDesc:"أدخل مؤشرات تقديرية من 0 إلى 100. النتيجة أداة لترتيب الأولويات وليست توقعًا مضمونًا للمشاهدات.",format:"شكل الفيديو",momentum:"زخم الموضوع",engagement:"التفاعل",freshness:"حداثة الموضوع",audience:"ملاءمة الجمهور",evidence:"جودة الأدلة",competition:"تشبع المنافسة (الأقل أفضل)",calculate:"احسب Viral Opportunity Score",scoreEmpty:"أدخل المؤشرات ثم اضغط حساب التقييم.",footer:"نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.",liveReady:"مصدر YouTube متصل. البحث المباشر متاح.",notLive:"مصدر YouTube غير مُعدّ. أضف YOUTUBE_API_KEY في إعدادات Render إذا أردت البحث الحي.",scoreLabel:"النتيجة",recommendation:"التوصية",components:"تفصيل النقاط",sourceError:"تعذر فحص المصادر. حاول مرة أخرى.",working:"جارٍ التنفيذ...",noResults:"لم يتم العثور على فيديوهات في الاستجابة.",count:"عدد المؤشرات"},
+  en:{tagline:"Discover video ideas and assess their opportunities",systemTitle:"System status",apiOnline:"API is online",systemDesc:"The core service is running. Check provider readiness before relying on results.",checking:"Checking trend sources...",refresh:"Refresh status",docs:"API docs",searchTitle:"Live YouTube search",searchDesc:"Requires a YouTube Data API key stored in server settings. Never paste the key here.",topic:"Topic",language:"Language",region:"Region",search:"Search YouTube",searchDisabled:"Live search is unavailable until a YouTube provider is configured.",scoreTitle:"Viral opportunity scorer",scoreDesc:"Enter estimated indicators from 0 to 100. This prioritizes ideas; it does not guarantee views.",format:"Video format",momentum:"Topic momentum",engagement:"Engagement",freshness:"Freshness",audience:"Audience fit",evidence:"Evidence quality",competition:"Competition saturation (lower is better)",calculate:"Calculate Viral Opportunity Score",scoreEmpty:"Enter the indicators and calculate a score.",footer:"Prototype — no guaranteed virality; demo estimates are never presented as live data.",liveReady:"YouTube source connected. Live search is available.",notLive:"YouTube source is not configured. Add YOUTUBE_API_KEY in Render settings to enable live search.",scoreLabel:"Score",recommendation:"Recommendation",components:"Score breakdown",sourceError:"Could not check sources. Try again.",working:"Working...",noResults:"No videos were returned.",count:"Observations"}
+};
+let lang="ar";
+const t=(key)=>translations[lang][key]||key;
+function applyLanguage(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));document.getElementById("langToggle").textContent=lang==="ar"?"English":"العربية";}
+document.getElementById("langToggle").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLanguage();});
+document.getElementById("openDocs").addEventListener("click",()=>window.open("/docs","_blank","noopener"));
+async function refreshSources(){
+ const box=document.getElementById("sourceStatus");box.textContent=t("working");
+ try{const r=await fetch("/api/v1/trends/sources");if(!r.ok)throw new Error("HTTP "+r.status);const data=await r.json();const live=data.live_data_available;document.getElementById("searchBtn").disabled=!live;box.textContent=(live?t("liveReady"):t("notLive"))+"\n"+JSON.stringify(data.sources,null,2);}
+ catch(e){box.textContent=t("sourceError");}
+}
+document.getElementById("refreshSources").addEventListener("click",refreshSources);
+document.getElementById("searchBtn").addEventListener("click",async()=>{
+ const q=document.getElementById("query").value.trim();if(q.length<2){document.getElementById("query").focus();return;}
+ const box=document.getElementById("searchResult");box.textContent=t("working");
+ const params=new URLSearchParams({q,language:document.getElementById("searchLang").value,region:document.getElementById("region").value.trim()||"global"});
+ try{const r=await fetch("/api/v1/trends/youtube/search?"+params);const data=await r.json();if(!r.ok)throw new Error(data.detail||"HTTP "+r.status);box.textContent=t("count")+": "+data.observation_count+"\n"+JSON.stringify(data.videos.slice(0,12),null,2);}
+ catch(e){box.textContent=e.message;}
+});
+document.getElementById("scoreForm").addEventListener("submit",async(event)=>{
+ event.preventDefault();const box=document.getElementById("scoreResult");box.textContent=t("working");
+ const num=id=>Number(document.getElementById(id).value);
+ const payload={topic:document.getElementById("scoreTopic").value.trim(),language:document.getElementById("scoreLang").value,region:document.getElementById("scoreRegion").value.trim()||"global",format:document.getElementById("format").value,signals:{momentum:num("momentum"),engagement:num("engagement"),freshness:num("freshness"),audience_fit:num("audience_fit"),evidence_quality:num("evidence_quality"),competition_saturation:num("competition_saturation")}};
+ try{const r=await fetch("/api/v1/trends/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.detail?JSON.stringify(data.detail):"HTTP "+r.status);box.innerHTML='<div class="score">'+data.score+'/100</div><div class="bar"><span style="width:'+data.score+'%"></span></div><strong>'+t("recommendation")+': '+data.recommendation+'</strong><p>'+data.notice+'</p><hr><strong>'+t("components")+'</strong><pre></pre>';box.querySelector("pre").textContent=JSON.stringify(data.components,null,2);}
+ catch(e){box.textContent=e.message;}
+});
+applyLanguage();refreshSources();
+</script>
+</body>
+</html>
