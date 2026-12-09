@@ -225,7 +225,7 @@
       <article class="panel" id="socialPublishingPanel">
         <h2>ربط حسابات التواصل والنشر</h2>
         <p class="muted">لوحة حالة تجهيز الربط الرسمي. لن يتم الاتصال أو النشر قبل إكمال OAuth وموافقتك الصريحة على كل منشور.</p>
-        <button type="button" class="secondary" id="refreshSocialStatusButton">تحديث حالة الربط</button>
+        <div class="actions"><button type="button" class="primary" id="connectTikTokButton">ربط TikTok</button><button type="button" class="primary" id="connectInstagramButton">ربط Instagram</button><button type="button" class="secondary" id="refreshSocialStatusButton">تحديث حالة الربط</button></div>
         <div id="socialStatusResult" class="result" aria-live="polite">جارٍ تحميل حالة الربط...</div>
         <p class="muted">المطلوب لاحقًا: بيانات تطبيق المطوّر الرسمية لكل منصة، إضافة عناوين الرجوع المعروضة إلى إعدادات التطبيق، ثم إكمال OAuth ومراجعة صلاحيات النشر لدى المنصة.</p>
       </article>
@@ -356,6 +356,8 @@ async function refreshSocialStatus(){
   box.textContent=rows.map(([name,item])=>name+": "+(item.credentials_configured?"بيانات المطوّر موجودة":"بيانات المطوّر غير مضافة")+"\nحالة OAuth: "+(item.oauth_implemented?"جاهز":"لم يُنفّذ بعد")+"\nالصلاحية المطلوبة: "+item.required_scope+(item.redirect_uri?"\nعنوان الرجوع: "+item.redirect_uri:"\nأضف PUBLIC_BASE_URL لإظهار عنوان الرجوع")).join("\n\n")+"\n\n"+data.notice;
  }catch(error){box.textContent="تعذر قراءة الحالة: "+error.message;}
 }
+document.getElementById("connectTikTokButton").addEventListener("click",()=>{window.location.href="/api/v1/social/tiktok/connect";});
+document.getElementById("connectInstagramButton").addEventListener("click",()=>{window.location.href="/api/v1/social/instagram/connect";});
 document.getElementById("refreshSocialStatusButton").addEventListener("click",refreshSocialStatus);
 refreshSocialStatus();
 refreshAIStatus();
