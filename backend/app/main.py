@@ -422,7 +422,100 @@ async def render_video(
 
 
 
-class SceneImageRequest(BaseModel):
+
+
+class SceneVideoRequest(BaseModel):
+    prompt: str = Field(min_length=8, max_length=1200)
+    width: int = Field(default=720, ge=256, le=1280)
+    height: int = Field(default=1280, ge=256, le=1280)
+    duration_seconds: int = Field(default=5, ge=2, le=10)
+
+
+@app.get("/api/v1/production/video-provider", tags=["video-production"])
+async def video_provider_status() -> dict:
+    """Report whether a ComfyUI video workflow is configured."""
+    import os
+    configured = bool(os.getenv("COMFYUI_BASE_URL") and os.getenv("COMFYUI_WORKFLOW_JSON"))
+    return {
+        "provider": "ComfyUI",
+        "configured": configured,
+        "mode": "image_or_text_to_video_workflow",
+        "notice": "Requires a reachable ComfyUI server with a video workflow. GPU hosting may incur costs."
+        if not configured else "ComfyUI workflow is configured."
+    }
+
+
+@app.post("/api/v1/production/scene-video", tags=["video-production"], summary="Generate a scene video through a configured ComfyUI workflow")
+async def generate_scene_video(payload: SceneVideoRequest) -> Response:
+    """Queue a ComfyUI API workflow and return its first generated MP4/WebM video."""
+    import asyncio
+    import json
+    import os
+
+    base_url = os.getenv("COMFYUI_BASE_URL", "").rstrip("/")
+    workflow_raw = os.getenv("COMFYUI_WORKFLOW_JSON", "")
+    if not base_url or not workflow_raw:
+        raise HTTPException(
+            status_code=503,
+            detail="مولّد الفيديو غير مربوط بعد. يلزم تشغيل ComfyUI مع نموذج فيديو ورفع ملف workflow API ثم ضبط COMFYUI_BASE_URL وCOMFYUI_WORKFLOW_JSON. لا توجد خدمة فيديو مجانية مضمونة مدمجة.",
+        )
+    try:
+        workflow = json.loads(workflow_raw)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=503, detail="إعداد COMFYUI_WORKFLOW_JSON ليس JSON صالحًا.") from None
+    if not isinstance(workflow, dict) or not workflow:
+        raise HTTPException(status_code=503, detail="ملف Workflow الخاص بمولد الفيديو فارغ أو غير صالح.")
+    prompt_node = os.getenv("COMFYUI_PROMPT_NODE_ID", "")
+    prompt_input = os.getenv("COMFYUI_PROMPT_INPUT", "text")
+    if prompt_node:
+        node = workflow.get(prompt_node)
+        if not isinstance(node, dict) or not isinstance(node.get("inputs"), dict):
+            raise HTTPException(status_code=503, detail="رقم عقدة النص COMFYUI_PROMPT_NODE_ID غير موجود في Workflow.")
+        node["inputs"][prompt_input] = payload.prompt
+    else:
+        workflow_text = json.dumps(workflow)
+        if "{{PROMPT}}" not in workflow_text:
+            raise HTTPException(status_code=503, detail="أضف {{PROMPT}} إلى Workflow أو اضبط COMFYUI_PROMPT_NODE_ID وCOMFYUI_PROMPT_INPUT.")
+        workflow = json.loads(workflow_text.replace("{{PROMPT}}", payload.prompt))
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
+            queued = await client.post(f"{base_url}/prompt", json={"prompt": workflow})
+            queued.raise_for_status()
+            prompt_id = queued.json().get("prompt_id")
+            if not prompt_id:
+                raise HTTPException(status_code=502, detail="ComfyUI لم يُرجع رقم مهمة.")
+            deadline = asyncio.get_running_loop().time() + 900
+            history = None
+            while asyncio.get_running_loop().time() < deadline:
+                await asyncio.sleep(3)
+                check = await client.get(f"{base_url}/history/{prompt_id}")
+                if check.status_code == 200:
+                    record = check.json().get(prompt_id)
+                    if record and record.get("outputs"):
+                        history = record
+                        break
+            if not history:
+                raise HTTPException(status_code=504, detail="انتهت مهلة انتظار توليد الفيديو من ComfyUI.")
+            videos = []
+            for node_output in history["outputs"].values():
+                for item in node_output.get("gifs", []) + node_output.get("videos", []):
+                    if item.get("filename", "").lower().endswith((".mp4", ".webm")):
+                        videos.append(item)
+            if not videos:
+                raise HTTPException(status_code=502, detail="اكتملت المهمة لكن Workflow لم يُخرج ملف MP4 أو WEBM. تحقق من عقدة حفظ الفيديو.")
+            item = videos[0]
+            view = await client.get(f"{base_url}/view", params={"filename": item["filename"], "subfolder": item.get("subfolder", ""), "type": item.get("type", "output")})
+            view.raise_for_status()
+            media_type = "video/webm" if item["filename"].lower().endswith(".webm") else "video/mp4"
+            if not view.content or len(view.content) > 150 * 1024 * 1024:
+                raise HTTPException(status_code=502, detail="ملف الفيديو الناتج فارغ أو أكبر من 150 ميجابايت.")
+            return Response(content=view.content, media_type=media_type, headers={"Content-Disposition": 'attachment; filename="scene-video' + (".webm" if media_type == "video/webm" else ".mp4") + '"'})
+    except HTTPException:
+        raise
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="تعذر الاتصال بخادم ComfyUI أو استلام الفيديو الناتج.") from None
+
+\nclass SceneImageRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=1200)
     format: str = Field(default="shorts", pattern="^(shorts|long_form)$")
     seed: int | None = Field(default=None, ge=0, le=2147483647)
