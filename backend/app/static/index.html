@@ -222,6 +222,13 @@
         <button type="button" id="copySrtButton" class="secondary" hidden>نسخ ملف الترجمة SRT</button>
       </article>
     </section>
+      <article class="panel" id="socialPublishingPanel">
+        <h2>ربط حسابات التواصل والنشر</h2>
+        <p class="muted">لوحة حالة تجهيز الربط الرسمي. لن يتم الاتصال أو النشر قبل إكمال OAuth وموافقتك الصريحة على كل منشور.</p>
+        <button type="button" class="secondary" id="refreshSocialStatusButton">تحديث حالة الربط</button>
+        <div id="socialStatusResult" class="result" aria-live="polite">جارٍ تحميل حالة الربط...</div>
+        <p class="muted">المطلوب لاحقًا: بيانات تطبيق المطوّر الرسمية لكل منصة، إضافة عناوين الرجوع المعروضة إلى إعدادات التطبيق، ثم إكمال OAuth ومراجعة صلاحيات النشر لدى المنصة.</p>
+      </article>
     <footer data-i18n="footer">نسخة تجريبية — لا تضمن الانتشار ولا تعرض بيانات تجريبية على أنها بيانات حية.</footer>
   </main>
 <script>
@@ -339,6 +346,18 @@ document.getElementById("downloadManifestButton").addEventListener("click",()=>{
 document.getElementById("copySrtButton").addEventListener("click",()=>{
  if(latestProductionSrt){navigator.clipboard.writeText(latestProductionSrt).then(()=>{document.getElementById("productionResult").textContent+="\\n\\nتم نسخ ملف SRT.";}).catch(()=>{document.getElementById("productionResult").textContent+="\\n\\nتعذر النسخ تلقائيًا؛ انسخ captions_srt من النتيجة.";});}
 });
+async function refreshSocialStatus(){
+ const box=document.getElementById("socialStatusResult");
+ box.textContent="جارٍ فحص الإعدادات...";
+ try{
+  const response=await fetch("/api/v1/social/status");
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||"HTTP "+response.status);
+  const rows=[["TikTok",data.tiktok],["Instagram Reels",data.instagram]];
+  box.textContent=rows.map(([name,item])=>name+": "+(item.credentials_configured?"بيانات المطوّر موجودة":"بيانات المطوّر غير مضافة")+"\nحالة OAuth: "+(item.oauth_implemented?"جاهز":"لم يُنفّذ بعد")+"\nالصلاحية المطلوبة: "+item.required_scope+(item.redirect_uri?"\nعنوان الرجوع: "+item.redirect_uri:"\nأضف PUBLIC_BASE_URL لإظهار عنوان الرجوع")).join("\n\n")+"\n\n"+data.notice;
+ }catch(error){box.textContent="تعذر قراءة الحالة: "+error.message;}
+}
+document.getElementById("refreshSocialStatusButton").addEventListener("click",refreshSocialStatus);
+refreshSocialStatus();
 refreshAIStatus();
 document.getElementById("competitorForm").addEventListener("submit", async e => {
   e.preventDefault();
