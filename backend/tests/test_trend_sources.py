@@ -1,11 +1,10 @@
-import pytest
+import asyncio
 
 from app.viral.sources.registry import TrendSourceRegistry
 from app.viral.sources.unconfigured import UnconfiguredTrendSource
 
 
-@pytest.mark.asyncio
-async def test_unconfigured_provider_is_not_live_and_returns_no_observations():
+def test_unconfigured_provider_is_not_live_and_returns_no_observations():
     source = UnconfiguredTrendSource()
     registry = TrendSourceRegistry()
     registry.register(source)
@@ -15,4 +14,4 @@ async def test_unconfigured_provider_is_not_live_and_returns_no_observations():
         "live": False,
         "status": "adapter_not_connected",
     }]
-    assert await registry.search("topic", "en", "global") == []
+    assert asyncio.run(registry.search("topic", "en", "global")) == []
