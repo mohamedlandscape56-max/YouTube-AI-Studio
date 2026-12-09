@@ -25,7 +25,7 @@ def analyze_topic(topic: str, observations: list, language: str, region: str, vi
         if views is not None:
             view_counts.append(views)
             interactions = metrics.get("likeCount", 0) + metrics.get("commentCount", 0)
-            if views > 0 and ("likeCount" in metrics or "commentCount" in metrics):
+            if views > 0 and "likeCount" in metrics and "commentCount" in metrics:
                 engagement_rates.append(interactions / views * 100)
 
     # This is a search-sample density proxy, not a measurement of total market competition.
