@@ -323,6 +323,19 @@ document.getElementById("strategyForm").addEventListener("submit",async e=>{
 
 let latestProductionSrt="";
 let latestProductionManifest=null;
+
+function syncProductionVoiceOptions(){
+ const language=document.getElementById("productionLanguage").value;
+ const select=document.getElementById("voiceChoice");
+ const options=language==="ar"
+  ? [["ar-EG-SalmaNeural","مصري – صوت نسائي"],["ar-EG-ShakirNeural","مصري – صوت رجالي"]]
+  : [["en-US-JennyNeural","US English – female"],["en-US-GuyNeural","US English – male"]];
+ const previous=select.value;
+ select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));
+ select.value=options.some(([value])=>value===previous)?previous:options[0][0];
+}
+document.getElementById("productionLanguage").addEventListener("change",syncProductionVoiceOptions);
+syncProductionVoiceOptions();
 document.getElementById("productionForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const button=document.getElementById("productionButton"),box=document.getElementById("productionResult"),copy=document.getElementById("copySrtButton"),download=document.getElementById("downloadManifestButton");
