@@ -124,10 +124,18 @@ async def search_youtube_trends(
 
 
 
+def _public_application_url() -> str:
+    """Resolve the public HTTPS URL, preferring an explicit custom domain."""
+    base = (os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
+    if not base and os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+        base = "https://" + os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    return base if base.startswith("https://") else ""
+
+
 def _social_redirect_uri(provider: str) -> str:
-    base = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
-    if not base.startswith("https://"):
-        raise HTTPException(status_code=503, detail="Set PUBLIC_BASE_URL to your public HTTPS application URL.")
+    base = _public_application_url()
+    if not base:
+        raise HTTPException(status_code=503, detail="Set PUBLIC_BASE_URL or ensure Render provides RENDER_EXTERNAL_URL for this public HTTPS service.")
     return f"{base}/api/v1/social/{provider}/callback"
 
 
@@ -225,7 +233,7 @@ async def disconnect_social_account(provider: str):
 @app.get("/api/v1/social/status", tags=["social-publishing"], summary="Report social publishing integration readiness without exposing credentials")
 async def social_integration_status() -> dict:
     """Report configuration only; this endpoint does not connect accounts or publish content."""
-    public_base_url = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+    public_base_url = _public_application_url()
     tiktok_ready = bool(os.getenv("TIKTOK_CLIENT_KEY") and os.getenv("TIKTOK_CLIENT_SECRET"))
     instagram_ready = bool(os.getenv("INSTAGRAM_APP_ID") and os.getenv("INSTAGRAM_APP_SECRET"))
     return {
