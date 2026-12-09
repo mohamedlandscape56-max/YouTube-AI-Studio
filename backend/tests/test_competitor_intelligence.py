@@ -51,3 +51,46 @@ def test_competitor_analysis_returns_public_metrics_and_missing_ids(monkeypatch)
     assert body["matched_count"] == 1
     assert body["channels"][0]["subscriber_count"] is None
     assert body["missing_channel_ids"] == [ids[1]]
+
+
+def test_competitor_recent_videos_endpoint_returns_comparable_public_metrics(monkeypatch):
+    class FakeYouTubeSource:
+        is_live = True
+        source_name = "youtube_data_api"
+
+        async def get_recent_channel_videos(self, channel_id, max_results):
+            return {
+                "channel_id": channel_id,
+                "channel_title": "Sample channel",
+                "video_count": 1,
+                "average_views": 1500,
+                "median_views": 1500,
+                "videos": [{
+                    "video_id": "video123",
+                    "title": "Sample video",
+                    "views": 1500,
+                    "likes": 100,
+                    "comments": 20,
+                    "engagement_rate_percent": 8.0,
+                    "url": "https://www.youtube.com/watch?v=video123",
+                }],
+            }
+
+    monkeypatch.setattr(main, "youtube_source", FakeYouTubeSource())
+    response = client.post(
+        "/api/v1/competitors/videos",
+        json={"channel_ids": ["UC1234567890123456789012"], "max_videos_per_channel": 5},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["channels"][0]["average_views"] == 1500
+    assert body["channels"][0]["videos"][0]["engagement_rate_percent"] == 8.0
+    assert "view velocity" in body["comparison_notes"][2]
+
+
+def test_competitor_recent_videos_rejects_invalid_channel_count():
+    response = client.post(
+        "/api/v1/competitors/videos",
+        json={"channel_ids": [], "max_videos_per_channel": 50},
+    )
+    assert response.status_code == 422
