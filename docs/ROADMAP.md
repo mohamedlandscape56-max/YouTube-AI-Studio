@@ -4,14 +4,14 @@
 - [x] Define product scope and architecture.
 - [x] Establish repository documentation.
 - [x] Add backend API skeleton and health endpoint.
-- [ ] Add automated tests and continuous integration.
+- [x] Add unit tests for scoring and disconnected-source behavior.\n- [ ] Add continuous integration.
 - [ ] Add configuration validation and structured logging.
 
 ## Milestone 2 — Trend intelligence
-- [ ] Define trend-source adapter interface.
-- [ ] Store trend candidates with source links and collection timestamps.
+- [x] Define trend-source adapter interface.
+- [ ] Store trend candidates with source links and collection timestamps.\n- [x] Add source registry and explicit live-provider connection status.
 - [ ] Implement Arabic / English classification.
-- [ ] Implement explainable Viral Opportunity Score (0–100).
+- [x] Implement explainable Viral Opportunity Score (0–100).
 - [ ] Support daily scans and configurable refresh jobs.
 
 ## Milestone 3 — Research and scripts
