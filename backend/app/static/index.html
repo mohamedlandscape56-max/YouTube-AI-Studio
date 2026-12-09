@@ -353,7 +353,7 @@ async function refreshSocialStatus(){
   const response=await fetch("/api/v1/social/status");
   const data=await response.json();if(!response.ok)throw new Error(data.detail||"HTTP "+response.status);
   const rows=[["TikTok",data.tiktok],["Instagram Reels",data.instagram]];
-  box.textContent=rows.map(([name,item])=>name+": "+(item.credentials_configured?"بيانات المطوّر موجودة":"بيانات المطوّر غير مضافة")+"\nحالة OAuth: "+(item.oauth_implemented?"جاهز":"لم يُنفّذ بعد")+"\nالصلاحية المطلوبة: "+item.required_scope+(item.redirect_uri?"\nعنوان الرجوع: "+item.redirect_uri:"\nأضف PUBLIC_BASE_URL لإظهار عنوان الرجوع")).join("\n\n")+"\n\n"+data.notice;
+  box.textContent=rows.map(([name,item])=>name+": "+(item.credentials_configured?"بيانات المطوّر موجودة":"بيانات المطوّر غير مضافة")+"\nحالة OAuth: "+(item.oauth_implemented?"منفّذ":"لم يُنفّذ بعد")+"\nحالة الحساب: "+(item.connected?"متصل":(item.status==="ready_to_connect"?"جاهز للربط":"بانتظار بيانات المطوّر"))+"\nالصلاحية المطلوبة: "+item.required_scope+(item.redirect_uri?"\nعنوان الرجوع: "+item.redirect_uri:"\nأضف PUBLIC_BASE_URL لإظهار عنوان الرجوع")).join("\n\n")+"\n\n"+data.notice;
  }catch(error){box.textContent="تعذر قراءة الحالة: "+error.message;}
 }
 document.getElementById("connectTikTokButton").addEventListener("click",()=>{window.location.href="/api/v1/social/tiktok/connect";});
