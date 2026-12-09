@@ -2,7 +2,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -17,6 +17,9 @@ from app.viral.schemas import TrendScoreRequest, TrendScoreResponse
 from app.production import ProductionPrepareRequest, prepare_production
 import edge_tts
 import tempfile
+import subprocess
+import re
+import imageio_ffmpeg
 
 from app.content import (
     IdeaRequest,
@@ -338,6 +341,81 @@ async def prepare_video_production(payload: ProductionPrepareRequest) -> dict:
         return prepare_production(payload)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@app.post("/api/v1/production/render", tags=["video-production"], summary="Render an MP4 from uploaded scene images, narration, and subtitles")
+async def render_video(
+    images: list[UploadFile] = File(..., description="Ordered scene images (2 to 12 files)"),
+    narration: UploadFile = File(..., description="MP3 or WAV narration"),
+    captions_srt: str = Form(default="", max_length=30000),
+    format: str = Form(default="shorts", pattern="^(shorts|long_form)$"),
+) -> Response:
+    """Create a downloadable MP4 slideshow with narration and an optional embedded subtitle track."""
+    if not 2 <= len(images) <= 12:
+        raise HTTPException(status_code=422, detail="ارفع من صورتين إلى 12 صورة للمشاهد وبالترتيب.")
+    allowed_images = {"image/jpeg", "image/png", "image/webp"}
+    if any(item.content_type not in allowed_images for item in images):
+        raise HTTPException(status_code=415, detail="صور المشاهد يجب أن تكون JPG أو PNG أو WEBP.")
+    if narration.content_type not in {"audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "application/octet-stream"}:
+        raise HTTPException(status_code=415, detail="ملف التعليق الصوتي يجب أن يكون MP3 أو WAV.")
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    with tempfile.TemporaryDirectory(prefix="youtube-ai-render-") as temp_dir:
+        work = Path(temp_dir)
+        scene_paths = []
+        for index, upload in enumerate(images, start=1):
+            data = await upload.read()
+            if not data or len(data) > 12 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="كل صورة يجب ألا يتجاوز حجمها 12 ميجابايت.")
+            suffix = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}[upload.content_type]
+            path = work / f"scene_{index:02}{suffix}"
+            path.write_bytes(data)
+            scene_paths.append(path)
+        audio_data = await narration.read()
+        if not audio_data or len(audio_data) > 30 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="ملف الصوت فارغ أو يتجاوز 30 ميجابايت.")
+        audio_suffix = ".wav" if narration.content_type in {"audio/wav", "audio/x-wav"} or (narration.filename or "").lower().endswith(".wav") else ".mp3"
+        audio_path = work / f"narration{audio_suffix}"
+        audio_path.write_bytes(audio_data)
+        probe = subprocess.run([ffmpeg, "-i", str(audio_path), "-f", "null", "-"], capture_output=True, text=True, timeout=90)
+        match = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", probe.stderr)
+        if not match:
+            raise HTTPException(status_code=422, detail="تعذر قراءة مدة ملف التعليق الصوتي أو أن الملف غير صالح.")
+        audio_seconds = int(match.group(1)) * 3600 + int(match.group(2)) * 60 + float(match.group(3))
+        if audio_seconds <= 0 or audio_seconds > 3600:
+            raise HTTPException(status_code=422, detail="مدة التعليق الصوتي يجب أن تكون أقل من ساعة.")
+        duration_per_scene = audio_seconds / len(scene_paths)
+        concat_path = work / "scenes.txt"
+        with concat_path.open("w", encoding="utf-8") as listing:
+            for path in scene_paths:
+                listing.write(f"file '{path.as_posix()}'\n")
+                listing.write(f"duration {duration_per_scene:.3f}\n")
+            listing.write(f"file '{scene_paths[-1].as_posix()}'\n")
+        subtitle_path = None
+        if captions_srt.strip():
+            subtitle_path = work / "captions.srt"
+            subtitle_path.write_text(captions_srt, encoding="utf-8")
+        width, height = (1080, 1920) if format == "shorts" else (1920, 1080)
+        output_path = work / "youtube-ai-studio-final.mp4"
+        command = [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_path), "-i", str(audio_path)]
+        if subtitle_path:
+            command += ["-i", str(subtitle_path)]
+        command += [
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-vf", f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart",
+        ]
+        if subtitle_path:
+            command += ["-map", "2:0", "-c:s", "mov_text", "-metadata:s:s:0", "language=ara"]
+        command.append(str(output_path))
+        try:
+            rendered = subprocess.run(command, capture_output=True, text=True, timeout=900)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=504, detail="استغرق إنتاج الفيديو وقتًا أطول من المسموح. جرّب صورًا أقل أو فيديو أقصر.") from None
+        if rendered.returncode != 0 or not output_path.exists() or output_path.stat().st_size == 0:
+            raise HTTPException(status_code=502, detail="فشل FFmpeg في إنتاج الفيديو. تأكد من سلامة الصور والصوت ثم حاول مرة أخرى.")
+        return Response(content=output_path.read_bytes(), media_type="video/mp4",
+                        headers={"Content-Disposition": 'attachment; filename="youtube-ai-studio-final.mp4"'})
 
 
 class VoiceoverRequest(BaseModel):
