@@ -110,6 +110,45 @@ async def search_youtube_trends(
     }
 
 
+
+class CompetitorVideoAnalysisRequest(BaseModel):
+    channel_ids: list[str] = Field(min_length=1, max_length=5)
+    max_videos_per_channel: int = Field(default=10, ge=1, le=20)
+
+
+@app.post("/api/v1/competitors/videos", tags=["competitor-intelligence"], summary="Analyze recent public videos from competitor channels")
+async def analyze_competitor_videos(payload: CompetitorVideoAnalysisRequest) -> dict:
+    """Compare recent public uploads without claiming live growth velocity."""
+    import re
+    ids = payload.channel_ids
+    if len(set(ids)) != len(ids):
+        raise HTTPException(status_code=422, detail="Channel IDs must be unique.")
+    if any(not re.fullmatch(r"UC[a-zA-Z0-9_-]{22}", channel_id) for channel_id in ids):
+        raise HTTPException(status_code=422, detail="Each channel ID must be a valid YouTube channel ID.")
+    if not youtube_source.is_live:
+        raise HTTPException(status_code=503, detail="YouTube source is not configured. Set YOUTUBE_API_KEY on the server.")
+    analyses = []
+    for channel_id in ids:
+        try:
+            analyses.append(await youtube_source.get_recent_channel_videos(channel_id, payload.max_videos_per_channel))
+        except YouTubeDataAPIError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from None
+    return {
+        "source": youtube_source.source_name,
+        "collected_at": datetime.now(timezone.utc).isoformat(),
+        "requested_channels": len(ids),
+        "max_videos_per_channel": payload.max_videos_per_channel,
+        "channels": analyses,
+        "comparison_notes": [
+            "Videos are taken from each channel's public uploads playlist.",
+            "Average and median views describe only the sampled recent uploads.",
+            "A single snapshot cannot measure view velocity, audience retention, CTR, or prove virality.",
+            "Engagement rate is (available likes + comments) / views; hidden metrics are not treated as zero.",
+            "YouTube API quota is consumed by channel, playlist, and video lookups; larger comparisons use more quota.",
+        ],
+    }
+
+
 class CompetitorAnalysisRequest(BaseModel):
     channel_ids: list[str] = Field(min_length=2, max_length=10)
 
