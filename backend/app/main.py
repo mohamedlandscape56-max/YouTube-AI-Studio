@@ -515,7 +515,8 @@ async def generate_scene_video(payload: SceneVideoRequest) -> Response:
     except httpx.HTTPError:
         raise HTTPException(status_code=502, detail="تعذر الاتصال بخادم ComfyUI أو استلام الفيديو الناتج.") from None
 
-\nclass SceneImageRequest(BaseModel):
+
+class SceneImageRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=1200)
     format: str = Field(default="shorts", pattern="^(shorts|long_form)$")
     seed: int | None = Field(default=None, ge=0, le=2147483647)
