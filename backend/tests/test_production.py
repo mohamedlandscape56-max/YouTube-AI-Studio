@@ -55,3 +55,19 @@ def test_render_endpoint_is_registered_with_multipart_contract():
     schema = client.get("/openapi.json").json()
     operation = schema["paths"]["/api/v1/production/render"]["post"]
     assert operation["requestBody"]["content"]["multipart/form-data"]
+
+
+def test_scene_image_endpoint_is_registered_and_validates_prompt():
+    schema = client.get("/openapi.json").json()
+    operation = schema["paths"]["/api/v1/production/scene-image"]["post"]
+    assert operation["requestBody"]["content"]["application/json"]
+    response = client.post("/api/v1/production/scene-image", json={"prompt": "short"})
+    assert response.status_code == 422
+
+
+def test_scene_image_endpoint_rejects_invalid_format():
+    response = client.post(
+        "/api/v1/production/scene-image",
+        json={"prompt": "A cinematic city street at sunset", "format": "square"},
+    )
+    assert response.status_code == 422
