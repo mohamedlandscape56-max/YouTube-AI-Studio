@@ -205,6 +205,11 @@
           </div>
           <button type="button" class="secondary" id="generateVoiceButton">أنشئ التعليق الصوتي MP3</button>
           <audio id="voicePreview" controls style="display:none;width:100%;margin-top:12px"></audio>
+          <div class="field" style="margin-top:14px"><label for="sceneImages">صور المشاهد بالترتيب (من 2 إلى 12 صورة)</label><input id="sceneImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+          <div class="field"><label for="renderNarration">ملف التعليق الصوتي MP3 أو WAV</label><input id="renderNarration" type="file" accept="audio/mpeg,audio/wav,audio/*"></div>
+          <button type="button" class="primary" id="renderVideoButton">إنتاج الفيديو النهائي MP4</button>
+          <video id="renderedVideoPreview" controls style="display:none;width:100%;max-height:420px;margin-top:14px"></video>
+          <p class="muted">ارفع الصور بالترتيب، ثم اختر ملف التعليق الصوتي. سيُضاف ملف SRT الناتج من تجهيز المشاهد كمسار ترجمة داخل MP4.</p>
           <p class="muted">يتطلب اتصال الخادم بالإنترنت. تتم معالجة النص عبر خدمة تحويل النص إلى كلام من Microsoft Edge؛ لا تضع معلومات سرية في النص.</p>
         </form>
         <div id="productionResult" class="result" aria-live="polite"></div>
@@ -377,6 +382,30 @@ document.getElementById("competitorVideosButton").addEventListener("click", asyn
      box.textContent="تم إنشاء التعليق الصوتي MP3 وتنزيله. استمع إليه من مشغل الصوت قبل استخدامه في المونتاج.";
    }catch(error){box.textContent="خطأ: "+error.message;}
    finally{button.disabled=false;button.textContent="أنشئ التعليق الصوتي MP3";}
+ });
+
+
+ document.getElementById("renderVideoButton").addEventListener("click",async()=>{
+   const button=document.getElementById("renderVideoButton"),box=document.getElementById("productionResult");
+   const images=Array.from(document.getElementById("sceneImages").files||[]);
+   const audio=document.getElementById("renderNarration").files[0];
+   if(images.length<2||images.length>12){box.textContent="اختر من صورتين إلى 12 صورة للمشاهد وبالترتيب.";return;}
+   if(!audio){box.textContent="اختر ملف التعليق الصوتي أولًا.";return;}
+   const form=new FormData();
+   images.forEach(file=>form.append("images",file,file.name));
+   form.append("narration",audio,audio.name);
+   form.append("captions_srt",latestProductionSrt||"");
+   form.append("format",document.getElementById("productionFormat").value);
+   button.disabled=true;button.textContent="جارٍ إنتاج الفيديو... قد يستغرق ذلك عدة دقائق";
+   try{
+     const response=await fetch("/api/v1/production/render",{method:"POST",body:form});
+     if(!response.ok){let detail="تعذر إنتاج الفيديو";try{detail=(await response.json()).detail||detail}catch{}throw new Error(detail);}
+     const blob=await response.blob(),url=URL.createObjectURL(blob);
+     const video=document.getElementById("renderedVideoPreview");video.src=url;video.style.display="block";video.load();
+     const a=document.createElement("a");a.href=url;a.download="youtube-ai-studio-final.mp4";document.body.appendChild(a);a.click();a.remove();
+     box.textContent="اكتمل إنتاج الفيديو MP4 وتنزيله. يمكنك معاينته من مشغل الفيديو.";
+   }catch(error){box.textContent="خطأ: "+error.message;}
+   finally{button.disabled=false;button.textContent="إنتاج الفيديو النهائي MP4";}
  });
 
 </script>
