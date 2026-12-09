@@ -150,7 +150,7 @@ async def start_social_oauth(provider: str):
         app_id = os.getenv("INSTAGRAM_APP_ID")
         if not app_id or not os.getenv("INSTAGRAM_APP_SECRET"):
             raise HTTPException(status_code=503, detail="Set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET in server secrets.")
-        params = {"client_id": app_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": "instagram_business_basic,instagram_business_content_publishing", "state": state}
+        params = {"client_id": app_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": "instagram_business_basic,instagram_business_content_publish", "state": state}
         url = "https://www.instagram.com/oauth/authorize?" + urlencode(params)
     return RedirectResponse(url=url, status_code=302)
 
@@ -241,14 +241,14 @@ async def social_integration_status() -> dict:
         },
         "instagram": {
             "credentials_configured": instagram_ready,
-            "oauth_implemented": False,
-            "required_scope": "instagram_business_content_publishing",
+            "oauth_implemented": True,
+            "required_scope": "instagram_business_content_publish",
             "redirect_uri": f"{public_base_url}/api/v1/social/instagram/callback" if public_base_url else None,
             "account_requirement": "Instagram professional account (Creator or Business)",
             "connected": "instagram" in connected_providers(),
             "status": "connected" if "instagram" in connected_providers() else ("ready_to_connect" if instagram_ready else "awaiting_developer_credentials"),
         },
-        "notice": "OAuth and encrypted token storage are implemented. Publishing remains disabled and requires separate explicit approval. Use persistent storage for SOCIAL_TOKEN_DB_PATH and keep encryption keys in server secrets.",
+        "notice": "TikTok and Instagram OAuth callbacks and encrypted token storage are implemented. Publishing remains disabled until a separate reviewed publishing workflow is enabled. Use a persistent disk for SOCIAL_TOKEN_DB_PATH and keep encryption keys in server secrets.",
     }
 
 
